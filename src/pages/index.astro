@@ -33,9 +33,8 @@ const ytdDelta = s.thisYear.distance - s.lastYearToDate.distance;
         <span class="num">{feet(s.life.gain)}</span> feet up.
       </h1>
       <p class="lede">
-        That is <strong class="num">{s.everests.toFixed(1)}</strong> Everests, climbed one Wasatch
-        trail at a time, across <span class="num">{num(s.life.count)}</span> runs and{' '}
-        <span class="num">{miles(s.life.distance, 0)}</span> miles.
+        That's <strong class="num">{s.everests.toFixed(1)}</strong> Everests, one Wasatch trail at a
+        time. {`${num(s.life.count)} runs and ${miles(s.life.distance, 0)} miles.`}
       </p>
     </div>
     <Ridgeline runs={s.bigClimbs} />
@@ -85,9 +84,9 @@ const ytdDelta = s.thisYear.distance - s.lastYearToDate.distance;
       </h2>
       <p>
         {ytdDelta >= 0
-          ? `${miles(ytdDelta, 0)} miles ahead of where ${s.year - 1} was on this date.`
-          : `${miles(-ytdDelta, 0)} miles behind ${s.year - 1} on this date.`}{' '}
-        Every line is a year; {s.year} is the orange one.
+          ? `${miles(ytdDelta, 0)} miles ahead of ${s.year - 1} at this point.`
+          : `${miles(-ytdDelta, 0)} miles behind ${s.year - 1} at this point.`}{' '}
+        Each line is a year, and {s.year} is the orange one.
       </p>
     </div>
     <YearRace

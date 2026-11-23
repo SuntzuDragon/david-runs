@@ -160,24 +160,24 @@ const domain = 'david-runs.imcb.dev';
           <h2>Bringing in your history</h2>
           <p>
             Strava lets an app read about a thousand things a day, so years of runs trickle in over
-            a couple of days. Recent runs come first. You can close this page; it keeps going.
+            a couple of days. Recent runs come first. You can close this page. It keeps going.
           </p>
           <dl class="progress">
             <div>
               <dt>Runs found</dt>
-              <dd id="p-total">–</dd>
+              <dd id="p-total">·</dd>
             </div>
             <div>
               <dt>With full detail</dt>
-              <dd id="p-detailed">–</dd>
+              <dd id="p-detailed">·</dd>
             </div>
             <div>
               <dt>Oldest so far</dt>
-              <dd id="p-oldest">–</dd>
+              <dd id="p-oldest">·</dd>
             </div>
             <div>
               <dt>Last check</dt>
-              <dd id="p-last">–</dd>
+              <dd id="p-last">·</dd>
             </div>
           </dl>
           <div class="bar" aria-hidden="true">
@@ -215,8 +215,8 @@ const domain = 'david-runs.imcb.dev';
               A while later (sometimes hours) Strava emails a link. Download the zip on a computer.
             </li>
             <li>
-              Drop the zip here. It is read on your computer; only the numbers and shapes are sent,
-              never maps.
+              Drop the zip here. It's read on your computer, and only the numbers and shapes get
+              sent. Never maps.
             </li>
           </ol>
           <label class="drop" id="drop">
@@ -303,7 +303,7 @@ const domain = 'david-runs.imcb.dev';
     const c = s.counts;
     $('#p-total').textContent = c.total.toLocaleString();
     $('#p-detailed').textContent = c.detailed.toLocaleString();
-    $('#p-oldest').textContent = c.oldest ? c.oldest.slice(0, 10) : '–';
+    $('#p-oldest').textContent = c.oldest ? c.oldest.slice(0, 10) : '·';
     $('#p-last').textContent = s.lastSync ? new Date(s.lastSync.at).toLocaleString() : 'not yet';
     $('#p-bar').style.width = `${c.total ? Math.round((c.detailed / c.total) * 100) : 0}%`;
     if (s.connected && s.athlete) say('connect', `Connected as ${s.athlete.name}.`, 'ok');

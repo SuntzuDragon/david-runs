@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import SegmentChart from '../components/SegmentChart.astro';
 import { site } from '../lib/site';
-import { duration, miles, num } from '../lib/format';
+import { date, duration, miles, num } from '../lib/format';
 
 const s = site();
 const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) => y >= s.year - 5);
@@ -17,8 +17,8 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
       <p class="kicker">Home hills</p>
       <h1>The climbs he keeps coming back to</h1>
       <p class="lede">
-        The same hill, run again and again, is the most honest fitness test there is. Every dot is
-        an attempt; the red line is his best time as it fell.
+        Run the same hill enough times and it turns into an honest fitness test. Each dot is an
+        attempt. The red line is his best time, falling.
       </p>
     </header>
 
@@ -34,8 +34,7 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
             <p class="kicker">{num(seg.n)} efforts</p>
             <h2>{seg.name}</h2>
             <p>
-              Best {duration(best.time)} on {best.start.slice(0, 10)}, down from{' '}
-              {duration(first.time)} the first time.
+              {`Best ${duration(best.time)}, on ${date(best.start)}. The first one took ${duration(first.time)}.`}
             </p>
           </div>
           <SegmentChart history={seg.history} until={s.now} />

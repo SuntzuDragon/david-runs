@@ -26,8 +26,7 @@ const ultras = s.races.filter((r) => r.distance > 42195 * 1.02);
               <p class="kicker">{date(r.start)}</p>
               <h2>{r.name}</h2>
               <p class="nums num">
-                {miles(r.distance)} mi · {feet(r.gain)} ft · {duration(r.moving)} ·{' '}
-                {paceOf(r.distance, r.moving)}/mi
+                {`${miles(r.distance)} mi · ${feet(r.gain)} ft · ${duration(r.moving)} · ${paceOf(r.distance, r.moving)}/mi`}
               </p>
             </div>
             {r.profile && <Profile profile={r.profile} compact />}

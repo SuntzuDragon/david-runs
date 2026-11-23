@@ -39,8 +39,8 @@ const formWord =
       <p class="kicker">Trends</p>
       <h1>The long game</h1>
       <p class="lede">
-        Strava shows the last few weeks. This page shows the years: whether the same effort buys
-        more trail now than it used to, and how the training actually stacks up.
+        Strava shows the last few weeks. This shows the years, and whether the same effort covers
+        more ground than it used to.
       </p>
     </header>
 
@@ -53,9 +53,9 @@ const formWord =
             : 'Ground per heartbeat'}
         </h2>
         <p>
-          Grade-adjusted distance divided by heartbeats, month by month. Pace on a trail lies (a
-          slow mile up Grandeur can be the hardest of the week), so each run is first converted to
-          its flat-ground equivalent using the Minetti energy-cost curve. Higher means fitter.
+          How far each heartbeat carries him, month by month. Trail pace lies, since a slow mile up
+          Grandeur can be the hardest of the week, so every run is converted to its flat-ground
+          equivalent first (the Minetti energy-cost curve). Higher is fitter.
         </p>
       </div>
       <TrendChart
@@ -64,7 +64,7 @@ const formWord =
         color="var(--moss)"
         label="Grade-adjusted feet per heartbeat, by month"
       />
-      <p class="note">Compares the first and latest 12 months that had heart rate data.</p>
+      <p class="note">First 12 months with heart rate against the latest 12.</p>
     </section>
 
     <section class="section reveal">
@@ -74,8 +74,8 @@ const formWord =
           {pace(gapFirst)} → {pace(gapLast)} per mile
         </h2>
         <p>
-          What his everyday runs would be on flat ground. Races and short jogs are left out so the
-          line shows training, not race days. The axis is flipped: up is faster.
+          His everyday runs as if they were on flat ground. Races and short jogs are left out, so
+          this is training. Up is faster.
         </p>
       </div>
       <TrendChart
@@ -91,10 +91,10 @@ const formWord =
         <p class="kicker">Fitness and fatigue</p>
         <h2>Right now he is {formWord}</h2>
         <p>
-          The blue hill is fitness, the slow-moving average of six weeks of training. The orange
-          line is fatigue, the last week. When fatigue runs above fitness, form (below) dips red:
-          that is the hole you dig before a race and climb out of with a taper. Load is measured in
-          effort miles, one mile plus a mile for every 500 ft climbed.
+          The blue hill is fitness, six weeks of training averaged. The orange line is fatigue, just
+          the last week. When fatigue climbs above fitness, form dips red. That's the hole you dig
+          before a race and climb out of with a taper. Load is in effort miles, so a mile plus a
+          mile for every 500 ft climbed.
         </p>
       </div>
       <FitnessChart points={s.fitYear} />
@@ -109,7 +109,7 @@ const formWord =
       <div class="section-head">
         <p class="kicker">Last 52 weeks</p>
         <h2>Miles each week</h2>
-        <p>Bars are weeks; the line is the 12-week average.</p>
+        <p>Each bar is a week. The line is the 12-week average.</p>
       </div>
       <WeeklyChart weeks={lastYearWeeks} metric="distance" />
     </section>
