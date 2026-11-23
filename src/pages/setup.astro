@@ -388,7 +388,30 @@ const domain = 'david-runs.imcb.dev';
     // A failure is shown on the step that was running when it stopped.
     const failedAt = stage === 'failed' ? (el.dataset.last ? Number(el.dataset.last) : 1) : -1;
     if (current >= 0) el.dataset.last = String(Math.min(current, 2));
+    // Typical seconds per step, measured from real builds: Starting covers
+    // Cloudflare's queue, clone and install; Building is quick; Publishing is
+    // the deploy. The active step creeps toward full over that time.
+    const typical = [35, 8, 15];
+    const startedAt = at;
     el.querySelectorAll('li').forEach((li, i) => {
+      const fill = li.querySelector<HTMLElement>('.track span')!;
+      if (i === current && failedAt < 0 && i < 3) {
+        const elapsed = (Date.now() - startedAt) / 1000;
+        const left = Math.max(1, typical[i]! - elapsed);
+        const from = Math.min(0.92, elapsed / typical[i]!);
+        if (li.dataset.s !== 'active') {
+          // Jump to where this step already is, then glide to 92%: never to
+          // 100%, which would claim a finish the build hasn't reported.
+          fill.style.transition = 'none';
+          fill.style.width = `${from * 100}%`;
+          void fill.offsetWidth;
+          fill.style.transition = `width ${left}s cubic-bezier(0.25, 0.6, 0.4, 1)`;
+          fill.style.width = '92%';
+        }
+      } else {
+        fill.style.transition = '';
+        fill.style.width = '';
+      }
       li.dataset.s =
         failedAt >= 0
           ? i < failedAt
@@ -439,6 +462,13 @@ const domain = 'david-runs.imcb.dev';
     $('#s-headline').dataset.tone = tone;
     $('#s-headline').toggleAttribute('data-busy', rebuilding || publishing);
     showStages(stage, behind, s.build?.at ?? 0);
+    // "Rebuild started" is only true until the rebuild finishes.
+    if (
+      !rebuilding &&
+      !publishing &&
+      /Rebuild started/.test($('.msg[data-for="sync"]').textContent ?? '')
+    )
+      say('sync', '');
     const runs = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'run' : 'runs'}`;
     $('#s-live').textContent = build && !build.sample ? runs(build.runs) : 'sample data';
     $('#s-saved').textContent = runs(c.runs);
@@ -460,7 +490,7 @@ const domain = 'david-runs.imcb.dev';
       $('#s-bar').style.width = `${Math.round((c.runsDetailed / Math.max(1, c.runs)) * 100)}%`;
     }
     // Poll fast while something is moving, slowly otherwise.
-    pollEvery = rebuilding || behind ? 10_000 : 30_000;
+    pollEvery = rebuilding || publishing ? 4_000 : behind ? 10_000 : 30_000;
   }
 
   async function refresh() {
@@ -545,9 +575,12 @@ const domain = 'david-runs.imcb.dev';
       const r = await api<{ ok: boolean }>('/api/rebuild', { method: 'POST' });
       say(
         'sync',
-        r.ok ? 'The site is rebuilding. Give it two minutes.' : 'Couldn’t start a rebuild.',
+        r.ok ? 'Rebuild started. The bar above shows how it’s going.' : 'Couldn’t start a rebuild.',
         r.ok ? 'ok' : 'err',
       );
+      // Show the bar straight away rather than at the next poll.
+      pollEvery = 4_000;
+      await refresh();
     } catch (err) {
       say('sync', (err as Error).message, 'err');
     }
@@ -757,7 +790,6 @@ const domain = 'david-runs.imcb.dev';
     background: var(--vermilion);
   }
   [data-s='active'] .track span {
-    width: 100%;
     background: var(--indigo);
   }
   /* The same slow sweep as the headline, on the step that's running. */
