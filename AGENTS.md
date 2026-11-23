@@ -20,6 +20,12 @@ file states the _rules_.
 
 ## Hard requirements
 
+- **Safari first.** He uses an iPhone 17 Pro with Safari, and a MacBook with
+  Safari or Chrome. Check WebKit before Chromium (Playwright's WebKit runs on
+  the Windows side of this machine). Keep the iPhone safe-area padding:
+  `viewport-fit=cover` means content runs under the Dynamic Island in
+  landscape unless `.wrap` and the footer pad for it.
+
 - **No coordinates are ever stored or shipped.** Routes become anonymous
   shapes (`src/lib/geo.ts`) before they leave the browser or the Worker. Many
   runs start at his house. The upload route strips any key that looks
