@@ -480,7 +480,8 @@ const domain = 'david-runs.imcb.dev';
     )
       say('sync', '');
     const runs = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'run' : 'runs'}`;
-    $('#s-live').textContent = build && !build.sample ? runs(build.runs) : 'sample data';
+    $('#s-live').textContent =
+      build && !build.sample ? (build.runs ? runs(build.runs) : 'Nothing yet') : 'sample data';
     $('#s-saved').textContent = runs(c.runs);
     $('#s-checked').textContent = s.lastSync ? ago(s.lastSync.at) : 'in a moment';
     $('#s-built').textContent = build ? ago(Date.parse(build.builtAt)) : '·';

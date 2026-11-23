@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import Seal from '../components/Seal.astro';
-import { loadDataset } from '../lib/data';
+import { isEmpty, loadDataset } from '../lib/data';
 
 interface Props {
   title?: string;
@@ -12,6 +12,8 @@ const {
   description = 'Miles, mountains and the long game: a trail runner’s years in numbers.',
 } = Astro.props;
 const data = loadDataset();
+// Before the first runs the other pages just send you home, so no nav.
+const empty = isEmpty();
 const fullTitle = title ? `${title} · David Runs` : 'David Runs';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
@@ -69,7 +71,11 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="David Runs: a woodblock mountain range drawn from David’s runs"
+      content={
+        empty
+          ? 'David Runs: a woodblock mountain range'
+          : 'David Runs: a woodblock mountain range drawn from David’s runs'
+      }
     />
     <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
@@ -95,17 +101,19 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
         <Seal size={34} />
         <span class="wordmark">David Runs</span>
       </a>
-      <nav aria-label="Main">
-        <ul>
-          {nav.map(([href, label]) => (
-            <li>
-              <a href={href} aria-current={active(href) ? 'page' : undefined}>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {!empty && (
+        <nav aria-label="Main">
+          <ul>
+            {nav.map(([href, label]) => (
+              <li>
+                <a href={href} aria-current={active(href) ? 'page' : undefined}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </header>
     <main class="page">
       <slot />

@@ -1,7 +1,8 @@
 /**
  * Pulls the real dataset from the Worker before `astro build`. Without
  * EXPORT_TOKEN (local dev, pull requests) it does nothing and the build uses
- * the seeded sample, so a PR can never leak or depend on his real data.
+ * the seeded sample, so a PR can never leak or depend on his real data. An
+ * export with no runs builds the welcome page instead (see isEmpty).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 

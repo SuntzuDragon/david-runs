@@ -1,4 +1,5 @@
 import { loadDataset, today } from './data';
+import { ridgeRuns } from './ridgeline';
 import type { Activity } from './model';
 import {
   EVEREST_M,
@@ -53,18 +54,7 @@ function compute() {
   const life = totals(all);
   const first = all[0];
 
-  // Biggest climbs, for the hero ridgeline: one per name so the layers differ.
-  const seen = new Set<string>();
-  const bigClimbs = [...all]
-    .sort((a, b) => b.gain - a.gain)
-    .filter((a) => {
-      if (seen.has(a.name) || !a.profile) return false;
-      seen.add(a.name);
-      return true;
-    })
-    // Five runs per layer across the wider hero range.
-    .slice(0, 25)
-    .reverse();
+  const bigClimbs = ridgeRuns(all);
 
   const fit = fitness(all, now);
   const fitYear = fit.slice(-365);

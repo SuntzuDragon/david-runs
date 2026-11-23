@@ -6,9 +6,13 @@ import FitnessChart from '../components/FitnessChart.astro';
 import YearRace from '../components/YearRace.astro';
 import Stat from '../components/Stat.astro';
 import { site } from '../lib/site';
+import { isEmpty } from '../lib/data';
 import { pace, num } from '../lib/format';
 import { FT, MI } from '../lib/stats';
 
+// Nothing to chart until the first runs arrive: the home page leads to setup.
+// 307, not the default 302: Astro's static redirect page waits 2 s on a 302.
+if (isEmpty()) return Astro.redirect('/', 307);
 const s = site();
 const lastYearWeeks = s.weeks.slice(-52);
 const eff = s.efficiency;

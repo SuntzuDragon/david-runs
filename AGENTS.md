@@ -57,8 +57,10 @@ file states the _rules_.
    Cloudflare checks out `main`, runs `pnpm test && pnpm data && pnpm build`
    (pulling `/api/export`) and deploys. The Worker's cron retries a rebuild a
    debounce deferred.
-4. Without real data (PRs, local dev, before he connects) the build uses the
-   seeded sample in `src/lib/sample.ts`, and the site says so.
+4. Without an export (PRs, local dev) the build uses the seeded sample in
+   `src/lib/sample.ts`, and the site says so. A real export with no runs yet
+   (before he connects) builds only a welcome page that leads to `/setup`;
+   the other pages redirect home. Never show sample numbers on the live site.
 
 ## Design
 

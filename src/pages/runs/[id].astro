@@ -4,11 +4,13 @@ import Shape from '../../components/Shape.astro';
 import Profile from '../../components/Profile.astro';
 import Stat from '../../components/Stat.astro';
 import { site } from '../../lib/site';
+import { isEmpty } from '../../lib/data';
 import type { Activity } from '../../lib/model';
 import { date, duration, feet, miles, pace, paceOf, timeOfDay, weekday } from '../../lib/format';
 import { FT, MI, gapSpeed } from '../../lib/stats';
 
 export function getStaticPaths() {
+  if (isEmpty()) return [];
   const { all } = site();
   return all.map((run, i) => ({
     params: { id: run.id },

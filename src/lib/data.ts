@@ -1,12 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Dataset } from './model';
+import { isRun, type Dataset } from './model';
 import { sampleDataset } from './sample';
 
 /**
  * Build-time data source. scripts/fetch-data.ts writes data/activities.json
- * from the Worker's /api/export before the build; when it is absent (local dev,
- * CI on a PR, or before Dad has connected) the seeded sample stands in.
+ * from the Worker's /api/export before the build. When it is absent (local
+ * dev, CI on a PR) the seeded sample stands in, so there is something to look
+ * at and test against.
+ *
+ * A real export with no runs in it (before Dad has connected, or with only
+ * walks so far) is "empty": the site is a welcome page that leads to setup,
+ * never sample numbers that could pass for his own.
  */
 let cached: Dataset | undefined;
 
@@ -18,18 +23,20 @@ export function loadDataset(): Dataset {
   const path = join(process.cwd(), 'data/activities.json');
   if (existsSync(path)) {
     const d = JSON.parse(readFileSync(path, 'utf8')) as Dataset;
-    // Real data only once there is at least one run to show. A connection can
-    // land walks and rides before any run (Strava lists newest first), and a
-    // site of zero runs has nothing to draw: it failed a build once.
-    if (d.activities.some((a) => a.sport === 'Run' || a.sport === 'TrailRun')) {
-      d.activities.sort((a, b) => a.start.localeCompare(b.start));
-      cached = d;
-      return d;
-    }
+    d.activities.sort((a, b) => a.start.localeCompare(b.start));
+    cached = d;
+    return d;
   }
   cached = sampleDataset();
   return cached;
 }
+
+/**
+ * True when the build has real data but no runs to draw. Pages check this
+ * before calling site(): a history of zero runs has nothing to chart, and it
+ * failed a build once.
+ */
+export const isEmpty = () => !loadDataset().activities.some(isRun);
 
 /**
  * "Today" for the site, as a calendar day in Utah. CI builds in UTC, and an

@@ -1,0 +1,75 @@
+---
+/**
+ * The home page before there are any runs: a greeting that leads to setup.
+ * It replaced the sample site, whose made-up runs were tuned to his real
+ * totals and could pass for his own.
+ */
+import Base from '../layouts/Base.astro';
+import Ridgeline from './Ridgeline.astro';
+import { sampleDataset } from '../lib/sample';
+import { ridgeRuns } from '../lib/ridgeline';
+import { isRun } from '../lib/model';
+
+// Only the shapes of the sample's climbs, as scenery. No numbers from it.
+const scenery = ridgeRuns(sampleDataset().activities.filter(isRun));
+---
+
+<Base>
+  <section class="hero">
+    <div class="hero-text wrap">
+      <p class="kicker">For Dad, from Ian</p>
+      <h1>Happy birthday, Dad.</h1>
+      <p class="lede">
+        This is your running site. Every mile and every foot you’ve climbed, drawn from your Strava.
+        It fills in once you connect it.
+      </p>
+      <p>
+        <a class="go" href="/setup">
+          Set it up
+        </a>
+      </p>
+      <p class="note">Best on your laptop. Have the setup code I gave you handy.</p>
+    </div>
+    <Ridgeline runs={scenery} decorative />
+  </section>
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    padding-top: var(--space-l);
+    overflow: hidden;
+  }
+  .hero-text {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-s);
+    justify-items: start;
+  }
+  .hero h1 {
+    font-size: var(--step-4);
+    max-width: 14ch;
+  }
+  .hero .lede {
+    max-width: 34ch;
+  }
+  .go {
+    display: inline-block;
+    font-weight: 650;
+    padding: 0.7rem 1.4rem;
+    border-radius: var(--radius);
+    background: var(--indigo);
+    color: var(--paper);
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .go:hover {
+      background: var(--vermilion);
+      color: var(--paper);
+    }
+  }
+  .hero :global(.ridgeline) {
+    margin-top: calc(-1 * var(--space-m));
+  }
+</style>

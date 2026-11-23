@@ -14,6 +14,23 @@ export interface RidgeLayer {
   names: string[];
 }
 
+/**
+ * Which runs make the range: the biggest climbs, one per name so the layers
+ * differ, five per layer. Smallest first, so the biggest land in front.
+ */
+export function ridgeRuns(all: Activity[]): Activity[] {
+  const seen = new Set<string>();
+  return [...all]
+    .sort((a, b) => b.gain - a.gain)
+    .filter((a) => {
+      if (seen.has(a.name) || !a.profile) return false;
+      seen.add(a.name);
+      return true;
+    })
+    .slice(0, 25)
+    .reverse();
+}
+
 const FILLS = ['--indigo-mist', '--indigo-pale', '--indigo-mid', '--indigo', '--sumi'];
 
 export function ridgeline(runs: Activity[], W: number, H: number, layers = 5): RidgeLayer[] {

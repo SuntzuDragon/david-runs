@@ -2,7 +2,10 @@ import type { APIRoute } from 'astro';
 import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import { site } from '../lib/site';
-import { ridgeline } from '../lib/ridgeline';
+import { isEmpty } from '../lib/data';
+import { sampleDataset } from '../lib/sample';
+import { isRun } from '../lib/model';
+import { ridgeRuns, ridgeline } from '../lib/ridgeline';
 import { SEAL_PATH, SEAL_TRANSFORM } from '../lib/seal-path';
 import { feet, miles, num } from '../lib/format';
 
@@ -32,13 +35,29 @@ const C: Record<string, string> = {
 const font = (f: string) => join(process.cwd(), 'src/og', f);
 
 export const GET: APIRoute = () => {
-  const s = site();
   const W = 1200;
   const H = 630;
   const ridgeH = 300;
-  const layers = ridgeline(s.bigClimbs, W, ridgeH);
-  const since = s.first?.start.slice(0, 4) ?? '';
-  const city = s.data.athlete.city ?? 'Utah';
+  const shippori = 'font-family="Shippori Mincho B1 ExtraBold" font-weight="800"';
+  const inter = 'font-family="Inter Tight" font-weight="600"';
+  let climbs;
+  let text;
+  if (isEmpty()) {
+    // No runs yet: the sample's mountains as scenery, and no numbers at all,
+    // so a link shared before setup never shows made-up totals.
+    climbs = ridgeRuns(sampleDataset().activities.filter(isRun));
+    text = `<text x="68" y="290" ${shippori} font-size="92" fill="${C['--sumi']}">Miles and mountains.</text>
+  <text x="72" y="342" ${inter} font-size="30" fill="${C['--sumi-soft']}">A trail runner’s years in numbers.</text>`;
+  } else {
+    const s = site();
+    climbs = s.bigClimbs;
+    const since = s.first?.start.slice(0, 4) ?? '';
+    const city = s.data.athlete.city ?? 'Utah';
+    text = `<text x="72" y="196" ${inter} font-size="22" letter-spacing="3" fill="${C['--sumi-soft']}">${city.toUpperCase()} · RUNNING SINCE ${since}</text>
+  <text x="68" y="290" ${shippori} font-size="92" fill="${C['--sumi']}">${feet(s.life.gain)} feet up.</text>
+  <text x="72" y="342" ${inter} font-size="30" fill="${C['--sumi-soft']}">${s.everests.toFixed(1)} Everests · ${num(s.life.count)} runs · ${miles(s.life.distance, 0)} miles</text>`;
+  }
+  const layers = ridgeline(climbs, W, ridgeH);
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="${W}" height="${H}" fill="${C['--paper']}"/>
@@ -55,10 +74,8 @@ export const GET: APIRoute = () => {
     <rect width="64" height="64" rx="7" fill="${C['--vermilion']}"/>
     <path transform="${SEAL_TRANSFORM}" fill="${C['--paper']}" d="${SEAL_PATH}"/>
   </g>
-  <text x="156" y="108" font-family="Shippori Mincho B1 ExtraBold" font-weight="800" font-size="40" fill="${C['--sumi']}">David Runs</text>
-  <text x="72" y="196" font-family="Inter Tight" font-weight="600" font-size="22" letter-spacing="3" fill="${C['--sumi-soft']}">${city.toUpperCase()} · RUNNING SINCE ${since}</text>
-  <text x="68" y="290" font-family="Shippori Mincho B1 ExtraBold" font-weight="800" font-size="92" fill="${C['--sumi']}">${feet(s.life.gain)} feet up.</text>
-  <text x="72" y="342" font-family="Inter Tight" font-weight="600" font-size="30" fill="${C['--sumi-soft']}">${s.everests.toFixed(1)} Everests · ${num(s.life.count)} runs · ${miles(s.life.distance, 0)} miles</text>
+  <text x="156" y="108" ${shippori} font-size="40" fill="${C['--sumi']}">David Runs</text>
+  ${text}
 </svg>`;
 
   const png = new Resvg(svg, {

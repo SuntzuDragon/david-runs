@@ -12,8 +12,10 @@ import { ridgeline } from '../lib/ridgeline';
 interface Props {
   runs: Activity[];
   height?: number;
+  /** Scenery only (the welcome page): hidden from screen readers. */
+  decorative?: boolean;
 }
-const { runs, height = 420 } = Astro.props;
+const { runs, height = 420, decorative = false } = Astro.props;
 // Wide on purpose (aspect ~5.7). preserveAspectRatio="slice" crops whichever
 // dimension overflows; with a range this wide even a 21:9 monitor only loses
 // the sides, never the sky and sun off the top. Phones see the middle third.
@@ -26,8 +28,12 @@ const paths = ridgeline(runs, W, H);
   class="ridgeline"
   viewBox={`0 0 ${W} ${H}`}
   preserveAspectRatio="xMidYMax slice"
-  role="img"
-  aria-label={`Mountain layers drawn from the elevation profiles of ${paths.flatMap((p) => p.names).join(', ')}`}
+  {...(decorative
+    ? { 'aria-hidden': 'true' }
+    : {
+        role: 'img',
+        'aria-label': `Mountain layers drawn from the elevation profiles of ${paths.flatMap((p) => p.names).join(', ')}`,
+      })}
 >
   <defs>
     {paths.map((p, i) => (

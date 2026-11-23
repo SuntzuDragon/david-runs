@@ -2,8 +2,12 @@
 import Base from '../layouts/Base.astro';
 import Profile from '../components/Profile.astro';
 import { site } from '../lib/site';
+import { isEmpty } from '../lib/data';
 import { date, duration, feet, miles, num, paceOf } from '../lib/format';
 
+// Nothing to chart until the first runs arrive: the home page leads to setup.
+// 307, not the default 302: Astro's static redirect page waits 2 s on a 302.
+if (isEmpty()) return Astro.redirect('/', 307);
 const s = site();
 const ultras = s.races.filter((r) => r.distance > 42195 * 1.02);
 ---
