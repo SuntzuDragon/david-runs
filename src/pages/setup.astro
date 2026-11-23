@@ -269,6 +269,7 @@ const domain = 'david-runs.imcb.dev';
     rebuilds: boolean;
     lastDispatch: number | null;
     rebuildPending: false | 'urgent' | 'batch' | true;
+    build: { stage: 'queued' | 'building' | 'deploying' | 'done' | 'failed'; at: number } | null;
   };
   type Build = { builtAt: string; dataAt: string; sample: boolean; runs: number };
 
@@ -339,27 +340,35 @@ const domain = 'david-runs.imcb.dev';
     const c = s.counts;
     const builtAt = build && !build.sample ? Date.parse(build.dataAt) : 0;
     const behind = c.lastChange != null && c.lastChange > builtAt;
-    const rebuilding =
-      !!s.lastDispatch && s.lastDispatch > builtAt && Date.now() - s.lastDispatch < 6 * 60_000;
-    let headline: string;
-    let tone: '' | 'ok' = '';
+    // Real stages, reported by the build itself (scripts/report-build.mjs).
+    const stage = s.build?.stage;
+    const rebuilding = stage === 'queued' || stage === 'building' || stage === 'deploying';
+    // "done" but the live site hasn't caught up yet: the last few seconds.
+    const publishing = stage === 'deploying' || (stage === 'done' && behind);
     // The cron checks every 15 minutes, so an hour of silence means it is stuck.
     const stale = !!s.lastSync && Date.now() - s.lastSync.at > 60 * 60_000;
+    let headline: string;
+    let tone: '' | 'ok' | 'err' = '';
     if (stale)
       headline =
         'Strava hasn’t been checked in over an hour. Open “Something look stuck?” below and press Check Strava now, then tell Ian.';
     else if (c.total === 0) headline = 'Waiting for your first runs. Nothing to press.';
-    else if (rebuilding)
-      headline = 'Rebuilding the site with your runs. About two minutes. Nothing to press.';
+    else if (stage === 'queued') headline = 'Getting ready to rebuild the site. Nothing to press.';
+    else if (stage === 'building')
+      headline = 'Rebuilding the site with your runs. About a minute. Nothing to press.';
+    else if (publishing) headline = 'Publishing the new version. Almost there.';
     else if (!behind) {
       headline = 'Up to date. Everything saved is on the site.';
       tone = 'ok';
+    } else if (stage === 'failed') {
+      headline = 'That rebuild didn’t work. Ian has been sent an email about it.';
+      tone = 'err';
     } else if (s.rebuildPending === 'batch')
       headline = 'Extra detail saved. The site picks it up within a couple of hours, on its own.';
-    else headline = 'Changes saved. The site updates within a few minutes, on its own.';
+    else headline = 'Changes saved. The site rebuilds within 15 minutes, on its own.';
     $('#s-headline').textContent = headline;
     $('#s-headline').dataset.tone = tone;
-    $('#s-headline').toggleAttribute('data-busy', rebuilding);
+    $('#s-headline').toggleAttribute('data-busy', rebuilding || publishing);
     const runs = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'run' : 'runs'}`;
     $('#s-live').textContent = build && !build.sample ? runs(build.runs) : 'sample data';
     $('#s-saved').textContent = runs(c.runs);
@@ -635,6 +644,9 @@ const domain = 'david-runs.imcb.dev';
     height: auto;
     border: 1px solid var(--paper-edge);
     border-radius: var(--radius);
+  }
+  .headline[data-tone='err'] {
+    color: var(--vermilion);
   }
   .headline[data-tone='ok'] {
     color: var(--moss);

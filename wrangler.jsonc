@@ -35,6 +35,11 @@
   // history a little at a time without ever tripping the limit.
   "triggers": { "crons": ["*/15 * * * *"] },
 
+  // Email Routing send binding for failed-build alerts. No fixed destination
+  // here: ALERT_EMAIL (a secret) names it, and it must be a verified
+  // destination on the imcb.dev zone.
+  "send_email": [{ "name": "ALERT" }],
+
   "vars": {
     "SITE_URL": "https://david-runs.imcb.dev",
   },
@@ -44,6 +49,7 @@
   //   SETUP_CODE        the code Dad types to open /setup
   //   EXPORT_TOKEN      the build reads /api/export with this (also a Workers Builds build variable)
   //   DEPLOY_HOOK_URL   this Worker's Workers Builds deploy hook; the Worker POSTs to it when data changes
+  //   ALERT_EMAIL       where failed-build alerts go (a verified Email Routing destination)
 
   "observability": { "enabled": true },
 }

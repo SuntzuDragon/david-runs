@@ -24,6 +24,7 @@ import {
   upsertActivities,
   type AthleteInfo,
 } from './store';
+import { setStage } from './build';
 import type { Env } from './types';
 
 /**
@@ -154,6 +155,7 @@ export async function requestRebuild(env: Env, why: string, minGapMs = 0) {
     return false;
   }
   const res = await fetch(env.DEPLOY_HOOK_URL, { method: 'POST' });
+  if (res.ok) await setStage(env, 'queued', { why });
   if (res.ok) {
     await putKv(env, 'last_dispatch', Date.now());
     await putKv(env, 'rebuild_pending', false);

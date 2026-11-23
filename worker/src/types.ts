@@ -12,5 +12,9 @@ export interface Env {
    * site from main with fresh data. The URL itself is the credential.
    */
   DEPLOY_HOOK_URL?: string;
+  /** Email Routing send binding, for failed-build alerts. */
+  ALERT?: SendEmail;
+  /** Where alerts go: a verified Email Routing destination. A secret, so it stays out of the repo. */
+  ALERT_EMAIL?: string;
   SITE_URL: string;
 }

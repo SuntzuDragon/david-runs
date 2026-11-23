@@ -17,6 +17,7 @@ import {
   type AthleteInfo,
 } from './store';
 import { accessToken, detailOne, requestRebuild, syncStep } from './sync';
+import { alertIfFailed, getBuild, liveDataAt, setStage, type Stage } from './build';
 import type { Env } from './types';
 
 const json = (body: unknown, init: ResponseInit = {}) =>
@@ -56,6 +57,7 @@ export default {
     try {
       if (path === '/api/strava/webhook') return webhook(req, env, ctx, url);
       if (path === '/api/export') return exportRoute(req, env);
+      if (path === '/api/build-report' && req.method === 'POST') return buildReport(req, env, ctx);
       if (path === '/api/setup/unlock' && req.method === 'POST') return unlock(req, env);
       // Strava redirects here cross-site, so the SameSite=Strict cookie is not
       // sent. The one-time OAuth state, minted behind the cookie, protects it.
@@ -89,6 +91,7 @@ export default {
 
   /** Every 15 minutes: one bounded sync pass, plus any rebuild a debounce deferred. */
   async scheduled(_event, env, ctx) {
+    await alertIfFailed(env);
     const report = await syncStep(env);
     const pending = await getKv<string | boolean>(env, 'rebuild_pending');
     // New or edited runs rebuild within minutes. Detail backfill on old runs
@@ -98,6 +101,7 @@ export default {
       ctx.waitUntil(requestRebuild(env, 'new runs'));
     else if (report.changed || pending)
       ctx.waitUntil(requestRebuild(env, 'detail backfill', 2 * 3600_000));
+    else ctx.waitUntil(catchUp(env));
   },
 } satisfies ExportedHandler<Env>;
 
@@ -150,6 +154,7 @@ async function status(env: Env) {
     counts: c,
     callbackDomain: new URL(env.SITE_URL).hostname,
     rebuilds: !!env.DEPLOY_HOOK_URL,
+    build: await getBuild(env),
     lastDispatch,
     rebuildPending: !!rebuildPending,
   });
@@ -311,12 +316,45 @@ async function upload(req: Request, env: Env, ctx: ExecutionContext) {
   return json({ changed });
 }
 
+/* ---------- build progress ---------- */
+
+/**
+ * The build and deploy commands report their stage here (see
+ * scripts/report-build.mjs). Same bearer token as /api/export.
+ */
+async function buildReport(req: Request, env: Env, ctx: ExecutionContext) {
+  if (!(await bearerOk(req, env))) return fail(401, 'unauthorized');
+  const body = (await req.json().catch(() => null)) as { stage?: Stage; step?: string } | null;
+  const stage = body?.stage;
+  if (!stage || !['building', 'deploying', 'done', 'failed'].includes(stage))
+    return fail(400, 'bad stage');
+  const prev = await getBuild(env);
+  await setStage(env, stage, { why: prev?.why, step: body?.step?.slice(0, 80) });
+  if (stage === 'failed') ctx.waitUntil(alertIfFailed(env));
+  return json({ ok: true });
+}
+
+/**
+ * Safety net: if the database has changes the live site doesn't, and no build
+ * is running or owed, start one. Retries a failed build at most every two
+ * hours rather than every pass.
+ */
+async function catchUp(env: Env) {
+  const b = await getBuild(env);
+  if (b && (b.stage === 'queued' || b.stage === 'building' || b.stage === 'deploying')) return;
+  const [c, live] = await Promise.all([counts(env), liveDataAt(env)]);
+  if (c.lastChange && c.lastChange > live) await requestRebuild(env, 'catch up', 2 * 3600_000);
+}
+
 /* ---------- export for the build ---------- */
 
-async function exportRoute(req: Request, env: Env) {
+async function bearerOk(req: Request, env: Env) {
   const auth = req.headers.get('authorization') ?? '';
-  const ok = safeEqual(await sha256Hex(auth), await sha256Hex(`Bearer ${env.EXPORT_TOKEN}`));
-  if (!ok) return fail(401, 'unauthorized');
+  return safeEqual(await sha256Hex(auth), await sha256Hex(`Bearer ${env.EXPORT_TOKEN}`));
+}
+
+async function exportRoute(req: Request, env: Env) {
+  if (!(await bearerOk(req, env))) return fail(401, 'unauthorized');
   return new Response(await exportDataset(env), {
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   });
