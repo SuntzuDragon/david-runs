@@ -127,18 +127,20 @@ export async function accessToken(env: Env): Promise<string | null> {
 
 /**
  * Ask Workers Builds to rebuild the site with the new data, via the Worker's
- * deploy hook. Debounced: a burst of webhook events (an upload, then three
- * edits to the title) becomes one build, and the cron fires the deferred one.
+ * deploy hook. Urgent rebuilds (new or edited runs, an archive upload) go out
+ * at once: Workers Builds already folds repeat requests into the one queued
+ * build, so a burst of webhook events still makes a single build. Detail
+ * backfill on old runs is batched to one rebuild per `minGapMs` instead, and
+ * the cron fires whatever is owed.
  */
-export async function requestRebuild(env: Env, why: string, minGapMs = 5 * 60_000) {
+export async function requestRebuild(env: Env, why: string, minGapMs = 0) {
   if (!env.DEPLOY_HOOK_URL) return false;
-  const urgent = minGapMs <= 5 * 60_000;
+  const urgent = minGapMs === 0;
   const last = (await getKv<number>(env, 'last_dispatch')) ?? 0;
-  if (Date.now() - last < minGapMs) {
-    // Remember what kind of rebuild is owed, never downgrading an urgent one
-    // to a batched one, so the cron fires it on the right schedule.
+  if (!urgent && Date.now() - last < minGapMs) {
+    // Never downgrade an urgent rebuild that is owed to a batched one.
     const owed = await getKv<string | boolean>(env, 'rebuild_pending');
-    await putKv(env, 'rebuild_pending', urgent || owed === 'urgent' ? 'urgent' : 'batch');
+    if (owed !== 'urgent') await putKv(env, 'rebuild_pending', 'batch');
     return false;
   }
   const res = await fetch(env.DEPLOY_HOOK_URL, { method: 'POST' });
@@ -146,6 +148,8 @@ export async function requestRebuild(env: Env, why: string, minGapMs = 5 * 60_00
     await putKv(env, 'last_dispatch', Date.now());
     await putKv(env, 'rebuild_pending', false);
   } else {
+    // Owed, so the next cron pass retries it.
+    await putKv(env, 'rebuild_pending', urgent ? 'urgent' : 'batch');
     console.error(`deploy hook (${why}): ${res.status} ${await res.text()}`);
   }
   return res.ok;

@@ -347,7 +347,7 @@ const domain = 'david-runs.imcb.dev';
       tone = 'ok';
     } else if (s.rebuildPending === 'batch')
       headline = 'Extra detail saved. The site picks it up within a couple of hours, on its own.';
-    else headline = 'New runs saved. The site rebuilds within 15 minutes, on its own.';
+    else headline = 'Changes saved. The site updates within a few minutes, on its own.';
     $('#s-headline').textContent = headline;
     $('#s-headline').dataset.tone = tone;
     const runs = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'run' : 'runs'}`;
@@ -436,8 +436,8 @@ const domain = 'david-runs.imcb.dev';
         { method: 'POST' },
       );
       const found = r.changedListed
-        ? `Found ${r.changedListed} new or changed ${r.changedListed === 1 ? 'activity' : 'activities'}.`
-        : 'Nothing new on Strava.';
+        ? `Brought ${r.changedListed} ${r.changedListed === 1 ? 'activity' : 'activities'} up to date with Strava.`
+        : 'Checked Strava. Nothing new.';
       say(
         'sync',
         r.stoppedFor === 'rate limit' || r.stoppedFor === 'saving rate limit for later'
