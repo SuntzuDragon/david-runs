@@ -1,12 +1,16 @@
 name: Deploy
 
-# Three ways in: a push to main (code changed), the Worker's
-# repository_dispatch (his data changed), or by hand.
+# Four ways in: a push to main (code changed), the Worker's
+# repository_dispatch (his data changed, within minutes of a run), a
+# six-hourly fallback in case the dispatch token is missing or expired, or by
+# hand. Six-hourly is ~360 Actions minutes a month of the free 2,000.
 on:
   push:
     branches: [main]
   repository_dispatch:
     types: [data-changed]
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
 
 # A burst of runs uploaded at once becomes one deploy: a newer request
