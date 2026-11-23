@@ -450,7 +450,12 @@ const domain = 'david-runs.imcb.dev';
       headline = 'Rebuilding the site with your runs. About a minute. Nothing to press.';
     else if (publishing) headline = 'Publishing the new version. Almost there.';
     else if (!behind) {
-      headline = 'Up to date. Everything saved is on the site.';
+      // Before the archive, the API has only reached recent runs: say so, so
+      // a short history on the site doesn't look like something went wrong.
+      headline =
+        c.exported > 0
+          ? 'Up to date. Everything saved is on the site.'
+          : 'Up to date with your recent runs. Your full history arrives with the archive in step 3.';
       tone = 'ok';
     } else if (stage === 'failed') {
       headline = 'That rebuild didn’t work. Ian has been sent an email about it.';
