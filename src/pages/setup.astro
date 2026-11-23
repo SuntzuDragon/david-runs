@@ -625,14 +625,17 @@ const domain = 'david-runs.imcb.dev';
         worker.terminate();
         const acts = m.activities as unknown[];
         try {
-          for (let i = 0; i < acts.length; i += 100) {
-            const last = i + 100 >= acts.length;
+          // 50 per request: each one is merged in the Worker, and 82 measured
+          // 6-7 ms of its ~10 ms CPU budget.
+          const BATCH = 50;
+          for (let i = 0; i < acts.length; i += BATCH) {
+            const last = i + BATCH >= acts.length;
             await api('/api/upload', {
               method: 'POST',
-              body: JSON.stringify({ activities: acts.slice(i, i + 100), last }),
+              body: JSON.stringify({ activities: acts.slice(i, i + BATCH), last }),
             });
-            bar.style.width = `${70 + Math.round(((i + 100) / acts.length) * 30)}%`;
-            say('export', `Sending… ${Math.min(i + 100, acts.length)} of ${acts.length}`);
+            bar.style.width = `${70 + Math.round(((i + BATCH) / acts.length) * 30)}%`;
+            say('export', `Sending… ${Math.min(i + BATCH, acts.length)} of ${acts.length}`);
           }
           say(
             'export',
