@@ -59,7 +59,7 @@ export default {
       if (path === '/api/setup/unlock' && req.method === 'POST') return unlock(req, env);
       // Strava redirects here cross-site, so the SameSite=Strict cookie is not
       // sent. The one-time OAuth state, minted behind the cookie, protects it.
-      if (path === '/api/strava/callback') return callback(env, url);
+      if (path === '/api/strava/callback') return callback(env, url, ctx);
 
       // Everything below is the setup page, behind the admin cookie.
       if (!(await isAdmin(env, req))) return fail(401, 'locked');
@@ -186,7 +186,7 @@ async function connect(env: Env) {
   return Response.redirect(`https://www.strava.com/oauth/authorize?${q}`, 302);
 }
 
-async function callback(env: Env, url: URL) {
+async function callback(env: Env, url: URL, ctx: ExecutionContext) {
   const back = (q: string) => Response.redirect(`${env.SITE_URL}/setup?${q}`, 302);
   const saved = await getKv<{ state: string; at: number }>(env, 'oauth_state');
   const state = url.searchParams.get('state') ?? '';
@@ -232,6 +232,13 @@ async function callback(env: Env, url: URL) {
     // Not fatal: the 15-minute cron still picks up new runs, just later.
     console.error('webhook subscribe failed', e);
   }
+  // First look at Strava right away rather than at the next 15-minute cron,
+  // so the status box isn't stuck on "not yet" after connecting.
+  ctx.waitUntil(
+    syncStep(env).then(async (r) => {
+      if (r.changedListed) await requestRebuild(env, 'first sync');
+    }),
+  );
   return back('connected=1');
 }
 
@@ -298,7 +305,9 @@ async function upload(req: Request, env: Env, ctx: ExecutionContext) {
       if (/lat|lng|lon|poly|map/i.test(k)) delete (a as unknown as Record<string, unknown>)[k];
   }
   const changed = await upsertActivities(env, acts, 'export');
-  if (body?.last) ctx.waitUntil(requestRebuild(env, 'export upload'));
+  // Awaited, not waitUntil: the page asks for status straight after this
+  // returns and must already see the rebuild, or it says the wrong thing.
+  if (body?.last) await requestRebuild(env, 'export upload');
   return json({ changed });
 }
 

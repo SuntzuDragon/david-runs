@@ -222,15 +222,22 @@ const domain = 'david-runs.imcb.dev';
               <span id="s-bar"></span>
             </div>
           </div>
-          <div class="row">
-            <button type="button" id="sync-now">
-              Check Strava now
-            </button>
-            <button type="button" id="rebuild" class="quiet">
-              Rebuild the site now
-            </button>
-          </div>
-          <p class="msg" data-for="sync" role="status"></p>
+          <details class="stuck">
+            <summary>Something look stuck?</summary>
+            <p class="note">
+              Everything above happens on its own. These are only for when a new run hasn't shown up
+              after half an hour.
+            </p>
+            <div class="row">
+              <button type="button" id="sync-now">
+                Check Strava now
+              </button>
+              <button type="button" id="rebuild" class="quiet">
+                Rebuild the site now
+              </button>
+            </div>
+            <p class="msg" data-for="sync" role="status"></p>
+          </details>
         </div>
       </li>
     </ol>
@@ -262,6 +269,8 @@ const domain = 'david-runs.imcb.dev';
   type Build = { builtAt: string; dataAt: string; sample: boolean; runs: number };
 
   const root = document.querySelector<HTMLElement>('.setup')!;
+  /** Status poll interval; showStatus shortens it while a rebuild is under way. */
+  let pollEvery = 30_000;
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const say = (step: string, text: string, tone: 'ok' | 'err' | '' = '') => {
     const el = $(`.msg[data-for="${step}"]`);
@@ -329,29 +338,40 @@ const domain = 'david-runs.imcb.dev';
     const rebuilding =
       !!s.lastDispatch && s.lastDispatch > builtAt && Date.now() - s.lastDispatch < 6 * 60_000;
     let headline: string;
-    if (c.total === 0) headline = 'Waiting for the first runs to come in.';
-    else if (!behind) headline = 'Up to date. The site has everything saved so far.';
-    else if (rebuilding) headline = 'Rebuilding the site now. Give it about two minutes.';
-    else if (s.rebuildPending === 'batch' || (!s.rebuildPending && c.runsDetailed < c.runs))
-      headline = 'Extra detail is coming in. The site picks it up every couple of hours.';
-    else headline = 'New runs are saved. The site rebuilds within 15 minutes.';
+    let tone: '' | 'ok' = '';
+    if (c.total === 0) headline = 'Waiting for your first runs. Nothing to press.';
+    else if (rebuilding)
+      headline = 'Rebuilding the site with your runs. About two minutes. Nothing to press.';
+    else if (!behind) {
+      headline = 'Up to date. Everything saved is on the site.';
+      tone = 'ok';
+    } else if (s.rebuildPending === 'batch')
+      headline = 'Extra detail saved. The site picks it up within a couple of hours, on its own.';
+    else headline = 'New runs saved. The site rebuilds within 15 minutes, on its own.';
     $('#s-headline').textContent = headline;
-    $('#s-headline').dataset.tone = !behind && c.total > 0 ? 'ok' : '';
+    $('#s-headline').dataset.tone = tone;
     const runs = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'run' : 'runs'}`;
     $('#s-live').textContent = build && !build.sample ? runs(build.runs) : 'sample data';
     $('#s-saved').textContent = runs(c.runs);
-    $('#s-checked').textContent = s.lastSync ? ago(s.lastSync.at) : 'not yet';
-    // Best efforts and home-climb times only come from the API, one old run
-    // at a time, so say so while that is still going.
+    $('#s-checked').textContent = s.lastSync ? ago(s.lastSync.at) : 'in a moment';
+    // Best efforts and home-climb times only come from the API, a dozen old
+    // runs per 15-minute pass and about 500 a day, so give an honest estimate.
     const missing = c.runs - c.runsDetailed;
     $('#s-detail').hidden = missing <= 0;
     if (missing > 0) {
-      const days = Math.max(1, Math.ceil(missing / 400));
+      const hours = Math.ceil(missing / 48);
+      const eta =
+        missing <= 12
+          ? 'Done within 15 minutes.'
+          : missing <= 500
+            ? `About ${hours} ${hours === 1 ? 'hour' : 'hours'} to go.`
+            : `About ${Math.ceil(missing / 500)} days to go.`;
       $('#s-detail-text').textContent =
-        `Adding best efforts and climb times to older runs: ${c.runsDetailed.toLocaleString()} of ${c.runs.toLocaleString()}. ` +
-        `About ${days === 1 ? 'a day' : `${days} days`} to go, and it carries on with this page closed.`;
+        `Adding best efforts and climb times to older runs: ${c.runsDetailed.toLocaleString()} of ${c.runs.toLocaleString()}. ${eta} It carries on with this page closed.`;
       $('#s-bar').style.width = `${Math.round((c.runsDetailed / Math.max(1, c.runs)) * 100)}%`;
     }
+    // Poll fast while something is moving, slowly otherwise.
+    pollEvery = rebuilding || behind ? 10_000 : 30_000;
   }
 
   async function refresh() {
@@ -505,13 +525,15 @@ const domain = 'david-runs.imcb.dev';
 
   refresh();
   // While history is coming in, keep the numbers moving.
-  setInterval(
-    () =>
+  const poll = () => {
+    if (
       document.visibilityState === 'visible' &&
-      root.querySelector('#step-status[data-state="open"]') &&
-      refresh(),
-    30_000,
-  );
+      root.querySelector('#step-status[data-state="open"]')
+    )
+      refresh();
+    setTimeout(poll, pollEvery);
+  };
+  setTimeout(poll, pollEvery);
 </script>
 
 <style>
@@ -547,6 +569,18 @@ const domain = 'david-runs.imcb.dev';
     border-left: 3px solid var(--persimmon);
     background: color-mix(in oklch, var(--paper) 60%, white);
     max-width: var(--measure);
+  }
+  .stuck {
+    margin-top: var(--space-s);
+    font-size: var(--step--1);
+  }
+  .stuck summary {
+    cursor: pointer;
+    color: var(--sumi-soft);
+    width: fit-content;
+  }
+  .stuck .row {
+    margin-top: var(--space-xs);
   }
   .headline {
     font-family: var(--font-display);
