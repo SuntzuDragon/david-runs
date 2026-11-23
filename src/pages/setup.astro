@@ -2,6 +2,13 @@
 import Base from '../layouts/Base.astro';
 import Seal from '../components/Seal.astro';
 
+// Text fragments (#:~:text=) scroll to and highlight the right spot. Safari
+// supports them, and other browsers just open the page.
+const ACCOUNT = 'https://www.strava.com/account#:~:text=Download%20your%20account';
+const HELP =
+  'https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data#:~:text=request%20the%20export.-,Bulk%20Export,-As%20of%20May';
+const ext = { target: '_blank', rel: 'noopener' };
+
 /**
  * The one page Dad has to use. Four steps, each unlocked by the one before,
  * written for someone who has never seen a developer settings page. All
@@ -18,10 +25,13 @@ const domain = 'david-runs.imcb.dev';
       <p class="lede">
         About ten minutes, once. After this the site updates itself every time you finish a run.
       </p>
+      {/* Unformatted: Prettier's wrapping put a space between a link and its comma. */}
+      <!-- prettier-ignore -->
       <p class="first">
-        <strong>Do this first:</strong> on Strava, go to Settings → My Account → Download or Delete
-        Your Account, press Get Started, then Request Your Archive. Strava emails it, sometimes
-        hours later, and step 3 needs it.
+        <strong>Do this first:</strong> open <a href={ACCOUNT} {...ext}>your Strava settings</a>,
+        find Download or Delete Your Account, press Get Started, then Request Your Archive. Strava
+        emails it, sometimes hours later, and step 3 needs it. If the menu has moved,
+        <a href={HELP} {...ext}>Strava’s help page</a> walks through it.
       </p>
     </header>
 
