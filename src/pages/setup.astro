@@ -339,7 +339,12 @@ const domain = 'david-runs.imcb.dev';
       !!s.lastDispatch && s.lastDispatch > builtAt && Date.now() - s.lastDispatch < 6 * 60_000;
     let headline: string;
     let tone: '' | 'ok' = '';
-    if (c.total === 0) headline = 'Waiting for your first runs. Nothing to press.';
+    // The cron checks every 15 minutes, so an hour of silence means it is stuck.
+    const stale = !!s.lastSync && Date.now() - s.lastSync.at > 60 * 60_000;
+    if (stale)
+      headline =
+        'Strava hasn’t been checked in over an hour. Open “Something look stuck?” below and press Check Strava now, then tell Ian.';
+    else if (c.total === 0) headline = 'Waiting for your first runs. Nothing to press.';
     else if (rebuilding)
       headline = 'Rebuilding the site with your runs. About two minutes. Nothing to press.';
     else if (!behind) {
