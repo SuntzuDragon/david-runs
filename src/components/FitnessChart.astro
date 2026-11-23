@@ -14,12 +14,19 @@ interface Props {
   points: FitnessPoint[];
 }
 const { points: daily } = Astro.props;
+// Nothing to draw for a history shorter than a couple of days.
+const empty = daily.length < 2;
 // Every third day: still smooth, a third of the bytes.
 const points = daily.filter((_, i) => i % 3 === 0 || i === daily.length - 1);
 const W = 1000;
 const H = 340;
 const split = 230;
-const x = scaleUtc([new Date(points[0]!.day), new Date(points[points.length - 1]!.day)], [0, W]);
+const x = scaleUtc(
+  empty
+    ? [new Date(0), new Date(1)]
+    : [new Date(points[0]!.day), new Date(points[points.length - 1]!.day)],
+  [0, W],
+);
 const yMax = Math.max(...points.map((p) => Math.max(p.fitness, p.fatigue)));
 const y = scaleLinear([0, yMax * 1.05], [split, 10]).nice();
 const fMax = Math.max(...points.map((p) => Math.abs(p.form)), 1);
@@ -66,18 +73,22 @@ const labels: Label[] = [
 ];
 ---
 
-<ChartFrame
-  W={W}
-  H={H}
-  labels={labels}
-  ariaLabel="Fitness, fatigue and form over the last year"
-  height="300px"
-  mobileHeight="260px"
->
-  <path class="grid" d={grid.path} />
-  <path d={fit ?? ''} fill="var(--indigo-pale)" opacity="0.75" />
-  <path d={fat} fill="none" stroke="var(--persimmon)" stroke-width="1.6" />
-  <path class="grid" d={`M0 ${yf(0)}H${W}`} />
-  <path d={formPos ?? ''} fill="var(--moss)" opacity="0.8" />
-  <path d={formNeg ?? ''} fill="var(--vermilion)" opacity="0.7" />
-</ChartFrame>
+{empty ? (
+  <p class="note">Not enough runs yet to draw this.</p>
+) : (
+  <ChartFrame
+    W={W}
+    H={H}
+    labels={labels}
+    ariaLabel="Fitness, fatigue and form over the last year"
+    height="300px"
+    mobileHeight="260px"
+  >
+    <path class="grid" d={grid.path} />
+    <path d={fit ?? ''} fill="var(--indigo-pale)" opacity="0.75" />
+    <path d={fat} fill="none" stroke="var(--persimmon)" stroke-width="1.6" />
+    <path class="grid" d={`M0 ${yf(0)}H${W}`} />
+    <path d={formPos ?? ''} fill="var(--moss)" opacity="0.8" />
+    <path d={formNeg ?? ''} fill="var(--vermilion)" opacity="0.7" />
+  </ChartFrame>
+)}

@@ -18,7 +18,10 @@ export function loadDataset(): Dataset {
   const path = join(process.cwd(), 'data/activities.json');
   if (existsSync(path)) {
     const d = JSON.parse(readFileSync(path, 'utf8')) as Dataset;
-    if (d.activities.length > 0) {
+    // Real data only once there is at least one run to show. A connection can
+    // land walks and rides before any run (Strava lists newest first), and a
+    // site of zero runs has nothing to draw: it failed a build once.
+    if (d.activities.some((a) => a.sport === 'Run' || a.sport === 'TrailRun')) {
       d.activities.sort((a, b) => a.start.localeCompare(b.start));
       cached = d;
       return d;
