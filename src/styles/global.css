@@ -323,9 +323,19 @@
   @view-transition {
     navigation: auto;
   }
+  /* Short crossfade: navigation should feel like switching tabs, not a slideshow. */
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 320ms;
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-out);
+  }
+  ::view-transition-group(nav-pill) {
+    animation-duration: 280ms;
+    animation-timing-function: var(--ease-out);
+  }
+  /* A run's shape growing into its page is the one moment worth lingering on. */
+  ::view-transition-group(*.shape) {
+    animation-duration: 380ms;
     animation-timing-function: var(--ease-out);
   }
 

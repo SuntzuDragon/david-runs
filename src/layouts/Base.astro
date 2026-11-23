@@ -87,6 +87,7 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
           {nav.map(([href, label]) => (
             <li>
               <a href={href} aria-current={active(href) ? 'page' : undefined}>
+                {active(href) && <span class="pill" aria-hidden="true" />}
                 {label}
               </a>
             </li>
@@ -159,6 +160,9 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     scrollbar-width: none;
   }
   nav a {
+    position: relative;
+    /* Keeps the pill's z-index: -1 behind this link's text, not the page. */
+    isolation: isolate;
     display: block;
     padding: 0.4rem 0.7rem;
     border-radius: 999px;
@@ -175,7 +179,18 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
   }
   nav a[aria-current='page'] {
     color: var(--paper);
+  }
+  /*
+    The active background is its own element with its own transition name, so
+    on navigation it slides from the old tab to the new one instead of fading.
+  */
+  .pill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 999px;
     background: var(--indigo);
+    view-transition-name: nav-pill;
   }
   .site-footer {
     margin-top: var(--space-xl);
