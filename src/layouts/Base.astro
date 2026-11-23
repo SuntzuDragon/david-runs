@@ -168,6 +168,8 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     border-top: 1px solid var(--paper-edge);
     background: var(--paper-deep);
     padding-block: var(--space-l);
+    /* Clear the home indicator on iPhones (viewport-fit=cover). */
+    padding-bottom: max(var(--space-l), calc(env(safe-area-inset-bottom) + var(--space-m)));
     font-size: var(--step--1);
     color: var(--sumi-soft);
   }

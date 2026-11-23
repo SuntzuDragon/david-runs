@@ -160,7 +160,12 @@
 
 @layer layout {
   .wrap {
-    width: min(100% - 2 * var(--space-m), var(--wide));
+    /*
+      viewport-fit=cover lets the paper run under the notch, so the gutter
+      must grow to clear the Dynamic Island when an iPhone is held sideways.
+    */
+    --gutter: max(var(--space-m), env(safe-area-inset-left), env(safe-area-inset-right));
+    width: min(100% - 2 * var(--gutter), var(--wide));
     margin-inline: auto;
   }
   .section {
@@ -271,6 +276,13 @@
   .lbl.ytick {
     translate: 0 -125%;
     color: var(--sumi-faint);
+  }
+  /* A paper halo keeps labels legible where a line runs through them. */
+  .lbl {
+    text-shadow:
+      0 0 3px var(--paper),
+      0 0 3px var(--paper),
+      0 0 6px var(--paper);
   }
   .lbl.xtick {
     translate: -50% 0.6rem;
