@@ -128,19 +128,6 @@ const paths = groups.map((group, i) => {
     .sun {
       animation: sunrise 1.6s var(--ease-out) both;
     }
-    /* As the page scrolls, near layers move faster than far ones. */
-    @supports (animation-timeline: scroll()) {
-      .layer {
-        animation:
-          rise 1.1s var(--ease-out) both,
-          parallax linear both;
-        animation-delay: calc(var(--i) * 90ms), 0s;
-        animation-timeline: auto, scroll();
-        animation-range:
-          normal,
-          0 60svh;
-      }
-    }
   }
   @keyframes rise {
     from {
@@ -152,11 +139,6 @@ const paths = groups.map((group, i) => {
     from {
       translate: 0 30%;
       opacity: 0;
-    }
-  }
-  @keyframes parallax {
-    to {
-      translate: 0 calc(var(--i) * 3%);
     }
   }
 </style>

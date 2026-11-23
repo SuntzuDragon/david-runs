@@ -69,6 +69,15 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <slot name="head" />
+    <script is:inline>
+      // One-shot reveals need JS; without it (or with reduced motion) nothing
+      // is ever hidden. Set before first paint so there is no flash.
+      if (
+        'IntersectionObserver' in window &&
+        matchMedia('(prefers-reduced-motion: no-preference)').matches
+      )
+        document.documentElement.classList.add('js-reveal');
+    </script>
   </head>
   <body>
     {data.sample && (
@@ -87,7 +96,6 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
           {nav.map(([href, label]) => (
             <li>
               <a href={href} aria-current={active(href) ? 'page' : undefined}>
-                {active(href) && <span class="pill" aria-hidden="true" />}
                 {label}
               </a>
             </li>
@@ -95,7 +103,7 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
         </ul>
       </nav>
     </header>
-    <main>
+    <main class="page">
       <slot />
     </main>
     <footer class="site-footer">
@@ -114,6 +122,29 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
         </a>
       </div>
     </footer>
+    <script is:inline>
+      // Sections fade in once, the first time they come into view, and never
+      // fade back out. This replaced scroll-linked animations, which ran
+      // backwards on the way up and were redrawn at 60 Hz on 120 Hz iPhones.
+      // Anything already on screen is shown at once, before the first paint.
+      (() => {
+        if (!document.documentElement.classList.contains('js-reveal')) return;
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.classList.add('is-in');
+              io.unobserve(e.target);
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px' },
+        );
+        for (const el of document.querySelectorAll('.reveal')) {
+          if (el.getBoundingClientRect().top < innerHeight) el.classList.add('is-in');
+          else io.observe(el);
+        }
+      })();
+    </script>
   </body>
 </html>
 
@@ -135,7 +166,6 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     justify-content: space-between;
     gap: var(--space-s) var(--space-m);
     padding-block: var(--space-m) var(--space-s);
-    view-transition-name: site-header;
   }
   .brand {
     display: inline-flex;
@@ -160,9 +190,6 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     scrollbar-width: none;
   }
   nav a {
-    position: relative;
-    /* Keeps the pill's z-index: -1 behind this link's text, not the page. */
-    isolation: isolate;
     display: block;
     padding: 0.4rem 0.7rem;
     border-radius: 999px;
@@ -179,18 +206,7 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
   }
   nav a[aria-current='page'] {
     color: var(--paper);
-  }
-  /*
-    The active background is its own element with its own transition name, so
-    on navigation it slides from the old tab to the new one instead of fading.
-  */
-  .pill {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: 999px;
     background: var(--indigo);
-    view-transition-name: nav-pill;
   }
   .site-footer {
     margin-top: var(--space-xl);

@@ -323,39 +323,51 @@
   @view-transition {
     navigation: auto;
   }
-  /* Short crossfade: navigation should feel like switching tabs, not a slideshow. */
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 200ms;
-    animation-timing-function: var(--ease-out);
+  /*
+    Only the content area animates: the old page fades out fast and the new
+    one rises in. The header and footer are left to the browser's default
+    crossfade, which keeps identical content solid. Animating the root or
+    giving the header its own layer made the header dip or vanish mid-
+    transition in Safari.
+  */
+  .page {
+    view-transition-name: page;
   }
-  ::view-transition-group(nav-pill) {
-    animation-duration: 280ms;
-    animation-timing-function: var(--ease-out);
+  ::view-transition-old(page) {
+    animation: 140ms ease-out both vt-out;
+  }
+  ::view-transition-new(page) {
+    animation: 260ms var(--ease-out) both vt-in;
   }
   /* A run's shape growing into its page is the one moment worth lingering on. */
   ::view-transition-group(*.shape) {
     animation-duration: 380ms;
     animation-timing-function: var(--ease-out);
   }
-
-  @media (prefers-reduced-motion: no-preference) {
-    /*
-      Decoration never gates content: everything is fully visible by default
-      and only animates where scroll-driven animations exist. Only opacity and
-      transform here: Safari runs those off the main thread (26.4+), but not
-      stroke-dashoffset, so a line-drawing effect stuttered while scrolling.
-    */
-    @supports (animation-timeline: view()) {
-      .reveal {
-        animation: reveal linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 45%;
-      }
+  @keyframes vt-out {
+    to {
+      opacity: 0;
     }
   }
-  @keyframes reveal {
+  @keyframes vt-in {
     from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+
+  /*
+    One-shot reveals (see the script at the end of Base.astro). Time-based
+    transitions on opacity and translate only, which Safari composites off the
+    main thread. Nothing is hidden unless the script has opted in.
+  */
+  @media (prefers-reduced-motion: no-preference) {
+    .js-reveal .reveal {
+      transition:
+        opacity 700ms var(--ease-out),
+        translate 700ms var(--ease-out);
+    }
+    .js-reveal .reveal:not(.is-in) {
       opacity: 0;
       translate: 0 1.5rem;
     }
