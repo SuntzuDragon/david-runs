@@ -37,7 +37,19 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <!-- iOS 26+ ignores theme-color and tints Safari's toolbars by sampling the
+         page, which is why html and body carry explicit backgrounds. Kept for
+         older iOS and Android. -->
+    <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#f4ede0" />
+    <meta name="apple-mobile-web-app-title" content="David Runs" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- A page of big numbers: stop iOS turning "1,208,665" into a phone link. -->
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link
@@ -155,9 +167,11 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     text-decoration: none;
     white-space: nowrap;
   }
-  nav a:hover {
-    color: var(--sumi);
-    background: var(--paper-deep);
+  @media (hover: hover) {
+    nav a:hover {
+      color: var(--sumi);
+      background: var(--paper-deep);
+    }
   }
   nav a[aria-current='page'] {
     color: var(--paper);

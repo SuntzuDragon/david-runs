@@ -66,6 +66,16 @@ const filterCss = years
   </div>
 </Base>
 
+<script>
+  // The wall names a shape for the morph only on hover, focus or :active (a
+  // thousand named elements would all be snapshotted otherwise). iOS Safari
+  // doesn't reliably apply :active to a tap, so name it on pointerdown.
+  document.addEventListener('pointerdown', (e) => {
+    const shape = (e.target as Element).closest('.tile a')?.querySelector<SVGElement>('.shape');
+    if (shape) shape.style.viewTransitionName = shape.style.getPropertyValue('--vt');
+  });
+</script>
+
 <style>
   .filters {
     border: 0;
@@ -115,9 +125,11 @@ const filterCss = years
       background 150ms,
       color 150ms;
   }
-  .tile a:hover {
-    background: var(--paper-deep);
-    color: var(--vermilion);
+  @media (hover: hover) {
+    .tile a:hover {
+      background: var(--paper-deep);
+      color: var(--vermilion);
+    }
   }
   .tile :global(.shape) {
     width: 80%;

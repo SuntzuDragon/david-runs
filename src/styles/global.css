@@ -141,6 +141,14 @@
   a:hover {
     color: var(--vermilion);
   }
+  /* Touch: no grey flash, and no double-tap-zoom delay on controls. */
+  a,
+  button,
+  label,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
   :focus-visible {
     outline: 2px solid var(--persimmon);
     outline-offset: 3px;

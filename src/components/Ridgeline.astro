@@ -40,7 +40,8 @@ const paths = groups.map((group, i) => {
     const plo = Math.min(...p.map((x) => x[1]));
     const phi = Math.max(...p.map((x) => x[1]));
     const prel = phi - plo || 1;
-    for (const [d, e] of p) {
+    // Every other point: 48 per run is plenty at hero scale, and halves the bytes.
+    for (const [d, e] of p.filter((_, i) => i % 2 === 0 || i === p.length - 1)) {
       const t = d / total;
       const taper = Math.pow(Math.sin(Math.PI * t), 0.35);
       pts.push([

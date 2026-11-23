@@ -36,10 +36,12 @@ const { run } = Astro.props;
       translate 200ms var(--ease-out),
       border-color 200ms;
   }
-  .run-card:hover {
-    translate: 0 -2px;
-    border-color: var(--indigo-pale);
-    color: var(--sumi);
+  @media (hover: hover) {
+    .run-card:hover {
+      translate: 0 -2px;
+      border-color: var(--indigo-pale);
+      color: var(--sumi);
+    }
   }
   .run-card :global(.shape) {
     color: var(--indigo);
