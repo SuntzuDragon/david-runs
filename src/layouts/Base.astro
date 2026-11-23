@@ -6,9 +6,12 @@ import { isEmpty, loadDataset } from '../lib/data';
 interface Props {
   title?: string;
   description?: string;
+  /** The page ends in full-bleed scenery: sit the footer right under it. */
+  flushFooter?: boolean;
 }
 const {
   title,
+  flushFooter = false,
   description = 'Miles, mountains and the long game: a trail runner’s years in numbers.',
 } = Astro.props;
 const data = loadDataset();
@@ -118,7 +121,7 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     <main class="page">
       <slot />
     </main>
-    <footer class="site-footer">
+    <footer class:list={['site-footer', { flush: flushFooter }]}>
       <div class="wrap footer-inner">
         <p>
           <span class="motto">Get to the mountains!</span>
@@ -231,6 +234,9 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     padding-bottom: max(var(--space-l), calc(env(safe-area-inset-bottom) + var(--space-m)));
     font-size: var(--step--1);
     color: var(--sumi-soft);
+  }
+  .site-footer.flush {
+    margin-top: 0;
   }
   .footer-inner {
     display: flex;
