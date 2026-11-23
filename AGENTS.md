@@ -70,6 +70,8 @@ file states the _rules_.
 ## Voice
 
 Copy is Ian's voice, tuned for a page Dad may share: plain, warm, short.
+It speaks to Dad directly ("The climbs you keep coming back to", "What carried
+you"), never about him in the third person.
 Sentence case, short sentences, American spelling, prose keeps its periods.
 
 - Never: em or en dashes, semicolons, brochure adjectives (breathtaking,
