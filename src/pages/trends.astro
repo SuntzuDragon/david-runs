@@ -32,7 +32,7 @@ const formWord =
 
 <Base
   title="Trends"
-  description="How he has changed as a runner: volume, climbing, efficiency and fitness over the years."
+  description="How you have changed as a runner: volume, climbing, efficiency and fitness over the years."
 >
   <div class="wrap">
     <header class="page-head">
@@ -53,7 +53,7 @@ const formWord =
             : 'Ground per heartbeat'}
         </h2>
         <p>
-          How far each heartbeat carries him, month by month. Trail pace lies, since a slow mile up
+          How far each heartbeat carries you, month by month. Trail pace lies, since a slow mile up
           Grandeur can be the hardest of the week, so every run is converted to its flat-ground
           equivalent first (the Minetti energy-cost curve). Higher is fitter.
         </p>
@@ -74,7 +74,7 @@ const formWord =
           {pace(gapFirst)} → {pace(gapLast)} per mile
         </h2>
         <p>
-          His everyday runs as if they were on flat ground. Races and short jogs are left out, so
+          Your everyday runs as if they were on flat ground. Races and short jogs are left out, so
           this is training. Up is faster.
         </p>
       </div>
@@ -89,7 +89,7 @@ const formWord =
     <section class="section reveal">
       <div class="section-head">
         <p class="kicker">Fitness and fatigue</p>
-        <h2>Right now he is {formWord}</h2>
+        <h2>Right now you are {formWord}</h2>
         <p>
           The blue hill is fitness, six weeks of training averaged. The orange line is fatigue, just
           the last week. When fatigue climbs above fitness, form dips red. That's the hole you dig
@@ -139,7 +139,7 @@ const formWord =
       <div class="section-head">
         <p class="kicker">Terrain</p>
         <h2>Feet per mile</h2>
-        <p>How mountainous his running is, month by month. Summers in the Wasatch push it up.</p>
+        <p>How mountainous your running is, month by month. Summers in the Wasatch push it up.</p>
       </div>
       <TrendChart
         points={s.vertRatio}

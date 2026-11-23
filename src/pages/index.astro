@@ -16,9 +16,9 @@ const weekLine =
   !week || week.count === 0
     ? 'Nothing logged yet this week. The mountains are patient.'
     : weekPct >= 1.25
-      ? 'A big week, well above his usual.'
+      ? 'A big week, well above your usual.'
       : weekPct >= 0.85
-        ? 'Right on his usual rhythm.'
+        ? 'Right on your usual rhythm.'
         : 'A lighter week than usual so far.';
 const ytdDelta = s.thisYear.distance - s.lastYearToDate.distance;
 ---
@@ -43,7 +43,7 @@ const ytdDelta = s.thisYear.distance - s.lastYearToDate.distance;
   <section class="section wrap">
     <dl class="grid-stats">
       <Stat label="Miles, all time" value={miles(s.life.distance, 0)} />
-      <Stat label="Hours on his feet" value={hours(s.life.moving)} />
+      <Stat label="Hours on your feet" value={hours(s.life.moving)} />
       <Stat label="Feet per mile" value={num(s.ftPerMile)} note="Road runners sit near 30." />
       <Stat
         label="Longest weekly streak"

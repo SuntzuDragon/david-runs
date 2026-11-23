@@ -10,20 +10,20 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
 
 <Base
   title="Climbs"
-  description="His home hills, best efforts by year, and the shoes that carried him."
+  description="Your home hills, best efforts by year, and the shoes that carried you."
 >
   <div class="wrap">
     <header class="page-head">
       <p class="kicker">Home hills</p>
-      <h1>The climbs he keeps coming back to</h1>
+      <h1>The climbs you keep coming back to</h1>
       <p class="lede">
         Run the same hill enough times and it turns into an honest fitness test. Each dot is an
-        attempt. The red line is his best time, falling.
+        attempt. The red line is your best time, falling.
       </p>
     </header>
 
     {s.segments.length === 0 && (
-      <p class="section note">Segment efforts appear once his Strava is connected.</p>
+      <p class="section note">Your climb times show up once Strava is connected.</p>
     )}
     {s.segments.map((seg) => {
       const best = seg.history.reduce((a, b) => (b.time < a.time ? b : a));
@@ -87,7 +87,7 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
     <section class="section reveal">
       <div class="section-head">
         <p class="kicker">The shoe closet</p>
-        <h2>What carried him</h2>
+        <h2>What carried you</h2>
       </div>
       <ul class="shoes">
         {s.gear.map((g) => (
