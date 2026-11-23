@@ -1,4 +1,5 @@
 import {
+  PAGE_SIZE,
   RateLimited,
   athleteGear,
   fromDetail,
@@ -55,14 +56,16 @@ export async function syncStep(env: Env, maxReads = 24) {
       page: 1,
       done: false,
     };
-    while (!bf.done && reads < maxReads && hasBudget(lastBudget)) {
+    // One page per pass: each page is a CPU-bounded unit, and a pass that
+    // failed would simply redo its one page next time instead of stalling.
+    if (!bf.done && reads < maxReads && hasBudget(lastBudget)) {
       const page = await listActivities(token, { page: bf.page });
       reads++;
       report.listed += page.length;
       const n = await upsertActivities(env, page.map(fromSummary), 'api');
       report.changed += n;
       report.changedListed += n;
-      if (page.length < 200) bf.done = true;
+      if (page.length < PAGE_SIZE) bf.done = true;
       else bf.page++;
       await putKv(env, 'backfill', bf);
     }
@@ -83,7 +86,8 @@ export async function syncStep(env: Env, maxReads = 24) {
     }
 
     // 3. Detail and elevation for runs that don't have them yet: two reads each.
-    for (const id of await undetailed(env, Math.floor((maxReads - reads) / 2))) {
+    // At most six runs of detail per pass, also to stay inside the CPU budget.
+    for (const id of await undetailed(env, Math.min(6, Math.floor((maxReads - reads) / 2)))) {
       if (!hasBudget(lastBudget, 2)) break;
       report.changed += await detailOne(env, token, id);
       reads += 2;

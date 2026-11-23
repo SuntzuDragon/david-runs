@@ -1,5 +1,5 @@
 import type { Activity, Effort, Gear, SegmentEffort, Split, Sport } from '../../src/lib/model';
-import { resampleProfile, shapeFromLatLng } from '../../src/lib/geo';
+import { resampleProfile } from '../../src/lib/geo';
 
 /**
  * The few Strava endpoints this site needs, and the mapping from Strava's
@@ -154,8 +154,15 @@ interface DetailedActivity extends SummaryActivity {
   segment_efforts?: { segment: { id: number; name: string }; elapsed_time: number }[];
 }
 
+/**
+ * Pages of 30, not Strava's maximum of 200: merging each activity with what
+ * is already stored costs CPU, and the free plan allows about 10 ms per
+ * invocation. 82 activities in one pass measured 50 ms.
+ */
+export const PAGE_SIZE = 30;
+
 export async function listActivities(token: string, opts: { page?: number; after?: number }) {
-  const q = new URLSearchParams({ per_page: '200', page: String(opts.page ?? 1) });
+  const q = new URLSearchParams({ per_page: String(PAGE_SIZE), page: String(opts.page ?? 1) });
   if (opts.after) q.set('after', String(opts.after));
   return get<SummaryActivity[]>(token, `/athlete/activities?${q}`);
 }
@@ -181,9 +188,15 @@ const SPORTS: Record<string, Sport> = {
   Walk: 'Walk',
 };
 
-export function fromSummary(a: SummaryActivity): Activity {
+/**
+ * An activity as it comes off the API. The route polyline rides along raw and
+ * is only decoded into a shape when the stored row doesn't already have one
+ * (usually it does, from the archive), which saves most of the CPU of a merge.
+ */
+export type Incoming = Activity & { _poly?: string };
+
+export function fromSummary(a: SummaryActivity): Incoming {
   const poly = a.map?.polyline || a.map?.summary_polyline;
-  const shape = poly ? shapeFromLatLng(decodePolyline(poly)) : undefined;
   return {
     id: String(a.id),
     name: a.name,
@@ -199,11 +212,11 @@ export function fromSummary(a: SummaryActivity): Activity {
     race: a.workout_type === 1,
     ...(a.gear_id ? { gearId: a.gear_id } : {}),
     ...(a.kudos_count != null ? { kudos: a.kudos_count } : {}),
-    ...(shape?.length ? { shape } : {}),
+    ...(poly ? { _poly: poly } : {}),
   };
 }
 
-export function fromDetail(a: DetailedActivity, profile?: [number, number][]): Activity {
+export function fromDetail(a: DetailedActivity, profile?: [number, number][]): Incoming {
   const base = fromSummary(a);
   const splits: Split[] | undefined = a.splits_standard?.map((s) => ({
     distance: Math.round(s.distance),

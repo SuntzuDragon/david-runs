@@ -1,5 +1,7 @@
 import type { Activity, Gear } from '../../src/lib/model';
 import { mergeActivity } from '../../src/lib/merge';
+import { shapeFromLatLng } from '../../src/lib/geo';
+import { decodePolyline } from './strava';
 import { decryptSecret, encryptSecret } from './crypto';
 import type { Tokens } from './strava';
 import type { Env } from './types';
@@ -79,7 +81,14 @@ export async function upsertActivities(
   const stmts: D1PreparedStatement[] = [];
   for (const a of incoming) {
     const prev = existing.get(a.id);
-    const merged = mergeActivity(prev ? (JSON.parse(prev.json) as Activity) : undefined, a, source);
+    const prevAct = prev ? (JSON.parse(prev.json) as Activity) : undefined;
+    // Decode the route only if we have no shape yet (see Incoming in strava.ts).
+    const { _poly, ...rest } = a as Activity & { _poly?: string };
+    if (_poly && !prevAct?.shape?.length) {
+      const shape = shapeFromLatLng(decodePolyline(_poly));
+      if (shape.length) rest.shape = shape;
+    }
+    const merged = mergeActivity(prevAct, rest, source);
     const json = JSON.stringify(merged);
     const sources = [
       ...new Set([...(prev?.sources.split(',').filter(Boolean) ?? []), source]),
