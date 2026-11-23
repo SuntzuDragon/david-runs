@@ -70,7 +70,8 @@ export default {
       if (path === '/api/strava/connect') return connect(env);
       if (path === '/api/sync' && req.method === 'POST') {
         const report = await syncStep(env);
-        if (report.changed) ctx.waitUntil(requestRebuild(env, 'manual sync'));
+        if (report.changedListed) ctx.waitUntil(requestRebuild(env, 'manual sync'));
+        else if (report.changed) ctx.waitUntil(requestRebuild(env, 'manual detail', 2 * 3600_000));
         return json(report);
       }
       if (path === '/api/upload' && req.method === 'POST') return upload(req, env, ctx);
@@ -89,8 +90,14 @@ export default {
   /** Every 15 minutes: one bounded sync pass, plus any rebuild a debounce deferred. */
   async scheduled(_event, env, ctx) {
     const report = await syncStep(env);
-    const pending = await getKv<boolean>(env, 'rebuild_pending');
-    if (report.changed || pending) ctx.waitUntil(requestRebuild(env, 'scheduled sync'));
+    const pending = await getKv<string | boolean>(env, 'rebuild_pending');
+    // New or edited runs rebuild within minutes. Detail backfill on old runs
+    // (two days of it for a long history) batches into one rebuild every two
+    // hours instead of one per 15-minute pass.
+    if (report.changedListed || pending === 'urgent')
+      ctx.waitUntil(requestRebuild(env, 'new runs'));
+    else if (report.changed || pending)
+      ctx.waitUntil(requestRebuild(env, 'detail backfill', 2 * 3600_000));
   },
 } satisfies ExportedHandler<Env>;
 
@@ -121,15 +128,18 @@ async function unlock(req: Request, env: Env) {
 /* ---------- setup ---------- */
 
 async function status(env: Env) {
-  const [app, tokens, athlete, webhookId, lastSync, backfill, c] = await Promise.all([
-    getApp(env),
-    getTokens(env),
-    getKv<AthleteInfo>(env, 'athlete'),
-    getKv<number>(env, 'webhook_id'),
-    getKv<Record<string, unknown>>(env, 'last_sync'),
-    getKv<{ done: boolean }>(env, 'backfill'),
-    counts(env),
-  ]);
+  const [app, tokens, athlete, webhookId, lastSync, backfill, c, lastDispatch, rebuildPending] =
+    await Promise.all([
+      getApp(env),
+      getTokens(env),
+      getKv<AthleteInfo>(env, 'athlete'),
+      getKv<number>(env, 'webhook_id'),
+      getKv<Record<string, unknown>>(env, 'last_sync'),
+      getKv<{ done: boolean }>(env, 'backfill'),
+      counts(env),
+      getKv<number>(env, 'last_dispatch'),
+      getKv<string | boolean>(env, 'rebuild_pending'),
+    ]);
   return json({
     app: app ? { clientId: app.clientId } : null,
     connected: !!tokens,
@@ -140,6 +150,8 @@ async function status(env: Env) {
     counts: c,
     callbackDomain: new URL(env.SITE_URL).hostname,
     rebuilds: !!env.DEPLOY_HOOK_URL,
+    lastDispatch,
+    rebuildPending: !!rebuildPending,
   });
 }
 

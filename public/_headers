@@ -13,3 +13,7 @@
 
 /manifest.webmanifest
   Content-Type: application/manifest+json
+
+# The setup page polls this to tell whether the live site has caught up.
+/build.json
+  Cache-Control: no-store

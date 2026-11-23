@@ -122,21 +122,30 @@ export async function counts(env: Env) {
   const row = await env.DB.prepare(
     `SELECT COUNT(*) AS total, SUM(detailed) AS detailed,
             SUM(CASE WHEN sources LIKE '%export%' THEN 1 ELSE 0 END) AS exported,
-            MAX(start) AS newest, MIN(start) AS oldest
+            SUM(CASE WHEN json_extract(json, '$.sport') IN ('Run', 'TrailRun') THEN 1 ELSE 0 END) AS runs,
+            SUM(CASE WHEN json_extract(json, '$.sport') IN ('Run', 'TrailRun') AND detailed = 1
+                THEN 1 ELSE 0 END) AS runsDetailed,
+            MAX(start) AS newest, MIN(start) AS oldest, MAX(updated_at) AS lastChange
        FROM activities`,
   ).first<{
     total: number;
     detailed: number | null;
     exported: number | null;
+    runs: number | null;
+    runsDetailed: number | null;
     newest: string | null;
     oldest: string | null;
+    lastChange: number | null;
   }>();
   return {
     total: row?.total ?? 0,
     detailed: row?.detailed ?? 0,
     exported: row?.exported ?? 0,
+    runs: row?.runs ?? 0,
+    runsDetailed: row?.runsDetailed ?? 0,
     newest: row?.newest ?? null,
     oldest: row?.oldest ?? null,
+    lastChange: row?.lastChange ?? null,
   };
 }
 

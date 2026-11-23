@@ -18,6 +18,11 @@ const domain = 'david-runs.imcb.dev';
       <p class="lede">
         About ten minutes, once. After this the site updates itself every time you finish a run.
       </p>
+      <p class="first">
+        <strong>Do this first:</strong> on Strava, go to Settings → My Account → Download or Delete
+        Your Account, press Get Started, then Request Your Archive. Strava emails it, sometimes
+        hours later, and step 3 needs it.
+      </p>
     </header>
 
     <ol class="steps">
@@ -152,71 +157,21 @@ const domain = 'david-runs.imcb.dev';
         </div>
       </li>
 
-      <li class="step" id="step-sync">
+      <li class="step" id="step-export">
         <div class="step-num">
           <span class="n">3</span>
         </div>
         <div class="step-body">
-          <h2>Bringing in your history</h2>
+          <h2>Bring in your history</h2>
           <p>
-            Strava lets an app read about a thousand things a day, so years of runs trickle in over
-            a couple of days. Recent runs come first. You can close this page. It keeps going.
-          </p>
-          <dl class="progress">
-            <div>
-              <dt>Runs found</dt>
-              <dd id="p-total">·</dd>
-            </div>
-            <div>
-              <dt>With full detail</dt>
-              <dd id="p-detailed">·</dd>
-            </div>
-            <div>
-              <dt>Oldest so far</dt>
-              <dd id="p-oldest">·</dd>
-            </div>
-            <div>
-              <dt>Last check</dt>
-              <dd id="p-last">·</dd>
-            </div>
-          </dl>
-          <div class="bar" aria-hidden="true">
-            <span id="p-bar"></span>
-          </div>
-          <div class="row">
-            <button type="button" id="sync-now">
-              Check now
-            </button>
-            <button type="button" id="rebuild" class="quiet">
-              Rebuild the site
-            </button>
-          </div>
-          <p class="msg" data-for="sync" role="status"></p>
-        </div>
-      </li>
-
-      <li class="step" id="step-export">
-        <div class="step-num">
-          <span class="n">4</span>
-        </div>
-        <div class="step-body">
-          <h2>Optional: the shortcut for old runs</h2>
-          <p>
-            Instead of waiting two days, Strava can email you a download of everything. It also has
-            the full detail from your watch files, so old runs get their mountain profiles.
+            Your Strava archive has every run you've ever logged, with the full detail from your
+            watch, so the whole history shows up at once.
           </p>
           <ol class="how">
+            <li>Open Strava's email and download the zip, on a computer if you can.</li>
             <li>
-              On Strava go to{' '}
-              <strong>Settings → My Account → Download or Delete Your Account</strong>, press
-              <strong>Get Started</strong>, then <strong>Request Your Archive</strong>.
-            </li>
-            <li>
-              A while later (sometimes hours) Strava emails a link. Download the zip on a computer.
-            </li>
-            <li>
-              Drop the zip here. It's read on your computer, and only the numbers and shapes get
-              sent. Never maps.
+              Drop it here. It's read on your computer, and only the numbers and shapes get sent.
+              Never maps.
             </li>
           </ol>
           <label class="drop" id="drop">
@@ -227,6 +182,55 @@ const domain = 'david-runs.imcb.dev';
             <span id="z-bar"></span>
           </div>
           <p class="msg" data-for="export" role="status"></p>
+          <p class="note">
+            No archive? Skip this. Strava fills the history in by itself, just slowly: a couple of
+            days for a few years of runs.
+          </p>
+        </div>
+      </li>
+
+      <li class="step" id="step-status">
+        <div class="step-num">
+          <span class="n">4</span>
+        </div>
+        <div class="step-body">
+          <h2>That's it</h2>
+          <p>
+            From here on, every run you finish shows up on the site within a few minutes. This box
+            says where things stand.
+          </p>
+          <p class="headline" id="s-headline" role="status">
+            Checking…
+          </p>
+          <dl class="progress">
+            <div>
+              <dt>On the site now</dt>
+              <dd id="s-live">·</dd>
+            </div>
+            <div>
+              <dt>Saved so far</dt>
+              <dd id="s-saved">·</dd>
+            </div>
+            <div>
+              <dt>Last checked Strava</dt>
+              <dd id="s-checked">·</dd>
+            </div>
+          </dl>
+          <div class="detail" id="s-detail" hidden>
+            <p class="note" id="s-detail-text"></p>
+            <div class="bar" aria-hidden="true">
+              <span id="s-bar"></span>
+            </div>
+          </div>
+          <div class="row">
+            <button type="button" id="sync-now">
+              Check Strava now
+            </button>
+            <button type="button" id="rebuild" class="quiet">
+              Rebuild the site now
+            </button>
+          </div>
+          <p class="msg" data-for="sync" role="status"></p>
         </div>
       </li>
     </ol>
@@ -245,11 +249,17 @@ const domain = 'david-runs.imcb.dev';
       total: number;
       detailed: number;
       exported: number;
+      runs: number;
+      runsDetailed: number;
       newest: string | null;
       oldest: string | null;
+      lastChange: number | null;
     };
     rebuilds: boolean;
+    lastDispatch: number | null;
+    rebuildPending: false | 'urgent' | 'batch' | true;
   };
+  type Build = { builtAt: string; dataAt: string; sample: boolean; runs: number };
 
   const root = document.querySelector<HTMLElement>('.setup')!;
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -271,50 +281,90 @@ const domain = 'david-runs.imcb.dev';
     return body;
   }
 
-  function show(s: Status | null) {
-    // Each step is open, done or waiting; CSS does the rest.
+  function show(s: Status | null, build: Build | null) {
+    // Each step is open, done or waiting; CSS does the rest. The archive
+    // (step 3) and the status box (step 4) open once Strava is connected.
     const steps: [string, 'open' | 'done' | 'wait'][] = !s
       ? [
           ['unlock', 'open'],
           ['app', 'wait'],
           ['connect', 'wait'],
-          ['sync', 'wait'],
           ['export', 'wait'],
+          ['status', 'wait'],
         ]
       : [
           ['unlock', 'done'],
           ['app', s.app ? 'done' : 'open'],
           ['connect', s.connected ? 'done' : s.app ? 'open' : 'wait'],
-          [
-            'sync',
-            s.connected
-              ? s.backfillDone && s.counts.detailed >= s.counts.total * 0.98
-                ? 'done'
-                : 'open'
-              : 'wait',
-          ],
-          // Independent of the API app: the archive is his own download, so it
-          // can go in first (or alone, with no Strava subscription at all).
-          ['export', s.counts.exported > 0 ? 'done' : 'open'],
+          ['export', s.counts.exported > 0 ? 'done' : s.connected ? 'open' : 'wait'],
+          ['status', s.connected ? 'open' : 'wait'],
         ];
     for (const [id, st] of steps) $(`#step-${id}`).dataset.state = st;
     root.dataset.state = 'ready';
     if (!s) return;
-    const c = s.counts;
-    $('#p-total').textContent = c.total.toLocaleString();
-    $('#p-detailed').textContent = c.detailed.toLocaleString();
-    $('#p-oldest').textContent = c.oldest ? c.oldest.slice(0, 10) : '·';
-    $('#p-last').textContent = s.lastSync ? new Date(s.lastSync.at).toLocaleString() : 'not yet';
-    $('#p-bar').style.width = `${c.total ? Math.round((c.detailed / c.total) * 100) : 0}%`;
-    if (s.connected && s.athlete) say('connect', `Connected as ${s.athlete.name}.`, 'ok');
     if (s.app) say('app', `Saved (Client ID ${s.app.clientId}).`, 'ok');
+    if (s.connected && s.athlete) say('connect', `Connected as ${s.athlete.name}.`, 'ok');
+    if (s.counts.exported > 0)
+      say(
+        'export',
+        `${s.counts.exported.toLocaleString()} activities came in from the archive.`,
+        'ok',
+      );
+    if (s.connected) showStatus(s, build);
+  }
+
+  const ago = (t: number) => {
+    const m = Math.round((Date.now() - t) / 60_000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    return h < 24 ? `${h} hr ago` : new Date(t).toLocaleDateString();
+  };
+
+  /** One plain sentence for where things stand, then the supporting numbers. */
+  function showStatus(s: Status, build: Build | null) {
+    const c = s.counts;
+    const builtAt = build && !build.sample ? Date.parse(build.dataAt) : 0;
+    const behind = c.lastChange != null && c.lastChange > builtAt;
+    const rebuilding =
+      !!s.lastDispatch && s.lastDispatch > builtAt && Date.now() - s.lastDispatch < 6 * 60_000;
+    let headline: string;
+    if (c.total === 0) headline = 'Waiting for the first runs to come in.';
+    else if (!behind) headline = 'Up to date. The site has everything saved so far.';
+    else if (rebuilding) headline = 'Rebuilding the site now. Give it about two minutes.';
+    else if (s.rebuildPending === 'batch' || (!s.rebuildPending && c.runsDetailed < c.runs))
+      headline = 'Extra detail is coming in. The site picks it up every couple of hours.';
+    else headline = 'New runs are saved. The site rebuilds within 15 minutes.';
+    $('#s-headline').textContent = headline;
+    $('#s-headline').dataset.tone = !behind && c.total > 0 ? 'ok' : '';
+    $('#s-live').textContent =
+      build && !build.sample ? `${build.runs.toLocaleString()} runs` : 'sample data';
+    $('#s-saved').textContent = `${c.runs.toLocaleString()} runs`;
+    $('#s-checked').textContent = s.lastSync ? ago(s.lastSync.at) : 'not yet';
+    // Best efforts and home-climb times only come from the API, one old run
+    // at a time, so say so while that is still going.
+    const missing = c.runs - c.runsDetailed;
+    $('#s-detail').hidden = missing <= 0;
+    if (missing > 0) {
+      const days = Math.max(1, Math.ceil(missing / 400));
+      $('#s-detail-text').textContent =
+        `Adding best efforts and climb times to older runs: ${c.runsDetailed.toLocaleString()} of ${c.runs.toLocaleString()}. ` +
+        `About ${days === 1 ? 'a day' : `${days} days`} to go, and it carries on with this page closed.`;
+      $('#s-bar').style.width = `${Math.round((c.runsDetailed / Math.max(1, c.runs)) * 100)}%`;
+    }
   }
 
   async function refresh() {
     try {
-      show(await api<Status>('/api/setup/status'));
+      const [st, build] = await Promise.all([
+        api<Status>('/api/setup/status'),
+        fetch('/build.json', { cache: 'no-store' })
+          .then((r) => (r.ok ? (r.json() as Promise<Build>) : null))
+          .catch(() => null),
+      ]);
+      show(st, build);
     } catch (e) {
-      show(null);
+      show(null, null);
       if ((e as { status?: number }).status !== 401) say('unlock', (e as Error).message, 'err');
     }
   }
@@ -361,14 +411,18 @@ const domain = 'david-runs.imcb.dev';
   $('#sync-now').addEventListener('click', async () => {
     say('sync', 'Checking Strava…');
     try {
-      const r = await api<{ listed: number; detailed: number; stoppedFor: string }>('/api/sync', {
-        method: 'POST',
-      });
+      const r = await api<{ changedListed: number; detailed: number; stoppedFor: string }>(
+        '/api/sync',
+        { method: 'POST' },
+      );
+      const found = r.changedListed
+        ? `Found ${r.changedListed} new or changed ${r.changedListed === 1 ? 'activity' : 'activities'}.`
+        : 'Nothing new on Strava.';
       say(
         'sync',
-        r.stoppedFor
-          ? `Paused: ${r.stoppedFor}. It carries on by itself.`
-          : `Done: ${r.detailed} runs filled in.`,
+        r.stoppedFor === 'rate limit' || r.stoppedFor === 'saving rate limit for later'
+          ? `${found} Strava's hourly limit is reached, so the rest carries on later by itself.`
+          : found,
         'ok',
       );
       await refresh();
@@ -454,7 +508,7 @@ const domain = 'david-runs.imcb.dev';
   setInterval(
     () =>
       document.visibilityState === 'visible' &&
-      root.querySelector('#step-sync[data-state="open"]') &&
+      root.querySelector('#step-status[data-state="open"]') &&
       refresh(),
     30_000,
   );
@@ -488,6 +542,20 @@ const domain = 'david-runs.imcb.dev';
     display: none;
   }
   /* The archive can be re-uploaded any time (a newer one, say), so it never collapses. */
+  .first {
+    padding: var(--space-s) var(--space-m);
+    border-left: 3px solid var(--persimmon);
+    background: color-mix(in oklch, var(--paper) 60%, white);
+    max-width: var(--measure);
+  }
+  .headline {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-1);
+  }
+  .headline[data-tone='ok'] {
+    color: var(--moss);
+  }
   #step-export[data-state='done'] .step-body > :not(h2, .msg) {
     display: revert;
   }

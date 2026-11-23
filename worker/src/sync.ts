@@ -33,7 +33,16 @@ import type { Env } from './types';
  * itself across as many calls as it needs.
  */
 export async function syncStep(env: Env, maxReads = 24) {
-  const report = { listed: 0, detailed: 0, changed: 0, backfillDone: false, stoppedFor: '' };
+  const report = {
+    listed: 0,
+    detailed: 0,
+    changed: 0,
+    // Changes from the activity lists (new or edited runs) as opposed to
+    // detail backfill on old ones. Only these deserve an immediate rebuild.
+    changedListed: 0,
+    backfillDone: false,
+    stoppedFor: '',
+  };
   const token = await accessToken(env);
   if (!token) {
     report.stoppedFor = 'not connected';
@@ -50,7 +59,9 @@ export async function syncStep(env: Env, maxReads = 24) {
       const page = await listActivities(token, { page: bf.page });
       reads++;
       report.listed += page.length;
-      report.changed += await upsertActivities(env, page.map(fromSummary), 'api');
+      const n = await upsertActivities(env, page.map(fromSummary), 'api');
+      report.changed += n;
+      report.changedListed += n;
       if (page.length < 200) bf.done = true;
       else bf.page++;
       await putKv(env, 'backfill', bf);
@@ -66,7 +77,9 @@ export async function syncStep(env: Env, maxReads = 24) {
       const page = await listActivities(token, { after });
       reads++;
       report.listed += page.length;
-      report.changed += await upsertActivities(env, page.map(fromSummary), 'api');
+      const n = await upsertActivities(env, page.map(fromSummary), 'api');
+      report.changed += n;
+      report.changedListed += n;
     }
 
     // 3. Detail and elevation for runs that don't have them yet: two reads each.
@@ -117,11 +130,15 @@ export async function accessToken(env: Env): Promise<string | null> {
  * deploy hook. Debounced: a burst of webhook events (an upload, then three
  * edits to the title) becomes one build, and the cron fires the deferred one.
  */
-export async function requestRebuild(env: Env, why: string) {
+export async function requestRebuild(env: Env, why: string, minGapMs = 5 * 60_000) {
   if (!env.DEPLOY_HOOK_URL) return false;
+  const urgent = minGapMs <= 5 * 60_000;
   const last = (await getKv<number>(env, 'last_dispatch')) ?? 0;
-  if (Date.now() - last < 5 * 60_000) {
-    await putKv(env, 'rebuild_pending', true);
+  if (Date.now() - last < minGapMs) {
+    // Remember what kind of rebuild is owed, never downgrading an urgent one
+    // to a batched one, so the cron fires it on the right schedule.
+    const owed = await getKv<string | boolean>(env, 'rebuild_pending');
+    await putKv(env, 'rebuild_pending', urgent || owed === 'urgent' ? 'urgent' : 'batch');
     return false;
   }
   const res = await fetch(env.DEPLOY_HOOK_URL, { method: 'POST' });
