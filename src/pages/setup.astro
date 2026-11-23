@@ -502,6 +502,9 @@ const domain = 'david-runs.imcb.dev';
           .catch(() => null),
       ]);
       show(st, build);
+      // The sample banner is baked into this page's HTML, and the page never
+      // reloads during setup, so drop it once the live site has real data.
+      if (build && !build.sample) document.querySelector('.ribbon')?.remove();
     } catch (e) {
       show(null, null);
       if ((e as { status?: number }).status !== 401) say('unlock', (e as Error).message, 'err');
