@@ -67,6 +67,19 @@ file states the _rules_.
 - Charts use `ChartFrame.astro`: stretchable SVG marks with
   non-scaling strokes, HTML labels. Read its comment before adding a chart.
 
+## Voice
+
+Copy is Ian's voice, tuned for a page Dad may share: plain, warm, short.
+Sentence case, short sentences, American spelling, prose keeps its periods.
+
+- Never: em or en dashes, semicolons, brochure adjectives (breathtaking,
+  vibrant, nestled), formal connectives (however, moreover, additionally),
+  consultant verbs (utilize, ensure, leverage).
+- No texting shorthand (probs, idk, tmrw) on public pages.
+- Don't explain what a runner already knows. "Climbing miles are slow" was
+  cut for that reason.
+- Keep "Made for Dad by Ian" and "Get to the mountains!" (his own bio) as is.
+
 ## Checking your work
 
 Run `pnpm verify` (format, typecheck, tests, build) and read the whole tail of
