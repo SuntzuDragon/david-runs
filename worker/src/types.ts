@@ -7,8 +7,10 @@ export interface Env {
   SETUP_CODE: string;
   /** Bearer token the GitHub build uses to read /api/export. */
   EXPORT_TOKEN: string;
-  /** Fine-grained GitHub token, this repo only, Contents: write, for repository_dispatch. */
-  GH_DISPATCH_TOKEN?: string;
-  GH_REPO: string;
+  /**
+   * Workers Builds deploy hook for this Worker. POSTing to it rebuilds the
+   * site from main with fresh data. The URL itself is the credential.
+   */
+  DEPLOY_HOOK_URL?: string;
   SITE_URL: string;
 }

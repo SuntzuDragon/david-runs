@@ -113,28 +113,23 @@ export async function accessToken(env: Env): Promise<string | null> {
 }
 
 /**
- * Ask GitHub to rebuild the site with the new data. Debounced: a burst of
- * webhook events (an upload, then three edits to the title) becomes one build.
+ * Ask Workers Builds to rebuild the site with the new data, via the Worker's
+ * deploy hook. Debounced: a burst of webhook events (an upload, then three
+ * edits to the title) becomes one build, and the cron fires the deferred one.
  */
 export async function requestRebuild(env: Env, why: string) {
-  if (!env.GH_DISPATCH_TOKEN) return false;
+  if (!env.DEPLOY_HOOK_URL) return false;
   const last = (await getKv<number>(env, 'last_dispatch')) ?? 0;
   if (Date.now() - last < 5 * 60_000) {
     await putKv(env, 'rebuild_pending', true);
     return false;
   }
-  const res = await fetch(`https://api.github.com/repos/${env.GH_REPO}/dispatches`, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
-      accept: 'application/vnd.github+json',
-      'user-agent': 'david-runs-worker',
-    },
-    body: JSON.stringify({ event_type: 'data-changed', client_payload: { why } }),
-  });
+  const res = await fetch(env.DEPLOY_HOOK_URL, { method: 'POST' });
   if (res.ok) {
     await putKv(env, 'last_dispatch', Date.now());
     await putKv(env, 'rebuild_pending', false);
+  } else {
+    console.error(`deploy hook (${why}): ${res.status} ${await res.text()}`);
   }
   return res.ok;
 }

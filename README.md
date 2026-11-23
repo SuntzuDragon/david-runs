@@ -13,9 +13,9 @@ Live at **https://david-runs.imcb.dev**.
 ```
 Strava ──webhook / cron──▶ Worker ──▶ D1 (runs, encrypted tokens)
    ▲                         │
-   │ OAuth (his own app)     │ repository_dispatch
+   │ OAuth (his own app)     │ deploy hook
 /setup ◀── Dad               ▼
-                       GitHub Actions: fetch /api/export → astro build → deploy
+                  Workers Builds: fetch /api/export → astro build → deploy
 ```
 
 - **Static first.** Every page is HTML and SVG computed at build time, so a
@@ -28,8 +28,8 @@ Strava ──webhook / cron──▶ Worker ──▶ D1 (runs, encrypted tokens
   reads it and sends only numbers and shapes.
 - **No maps.** Routes are reduced to unscaled, unpositioned silhouettes. You
   can tell a loop from an out-and-back; you can't find the house.
-- **Free.** Cloudflare Workers Free and D1 Free (no card on file), GitHub
-  Actions on a private repo (a build is about two minutes).
+- **Free.** Cloudflare Workers Free, D1 Free and Workers Builds (no card on
+  file); GitHub Actions on a private repo runs the CI checks only.
 
 ## Things that were not obvious
 

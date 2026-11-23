@@ -37,14 +37,13 @@
 
   "vars": {
     "SITE_URL": "https://david-runs.imcb.dev",
-    "GH_REPO": "SuntzuDragon/david-runs",
   },
 
   // Secrets (wrangler secret put):
   //   ENC_KEY           base64 32 bytes: AES-GCM for stored secrets, HMAC for the admin cookie
   //   SETUP_CODE        the code Dad types to open /setup
-  //   EXPORT_TOKEN      the build reads /api/export with this (also a GitHub Actions secret)
-  //   GH_DISPATCH_TOKEN fine-grained PAT, this repo only, Contents: read and write
+  //   EXPORT_TOKEN      the build reads /api/export with this (also a Workers Builds build variable)
+  //   DEPLOY_HOOK_URL   this Worker's Workers Builds deploy hook; the Worker POSTs to it when data changes
 
   "observability": { "enabled": true },
 }

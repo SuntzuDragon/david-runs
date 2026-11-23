@@ -47,8 +47,10 @@ file states the _rules_.
 2. The Worker backfills history in bounded passes (cron every 15 min), gets
    new runs from Strava's webhook, and accepts the bulk-export zip parsed in
    his browser (`src/lib/export-worker.ts`).
-3. When data changes the Worker sends `repository_dispatch` to GitHub; the
-   deploy workflow pulls `/api/export` and rebuilds the static site.
+3. When data changes the Worker POSTs to its Workers Builds deploy hook;
+   Cloudflare checks out `main`, runs `pnpm test && pnpm data && pnpm build`
+   (pulling `/api/export`) and deploys. The Worker's cron retries a rebuild a
+   debounce deferred.
 4. Without real data (PRs, local dev, before he connects) the build uses the
    seeded sample in `src/lib/sample.ts`, and the site says so.
 
@@ -67,7 +69,9 @@ width, with and without reduced motion.
 
 ## Deploying
 
-Push to `main`. `.github/workflows/deploy.yml` tests, pulls the data, builds,
-applies D1 migrations and deploys. Secrets it needs: `CLOUDFLARE_API_TOKEN`,
-`CLOUDFLARE_ACCOUNT_ID`, `EXPORT_TOKEN`. Worker secrets are listed in
-`wrangler.jsonc`.
+Cloudflare Workers Builds deploys `main` on every push and whenever the
+deploy hook is called. Build command `pnpm test && pnpm data && pnpm build`,
+deploy command `pnpm exec wrangler deploy`; `EXPORT_TOKEN` is a build
+variable. GitHub Actions only runs the CI checks. D1 migrations are applied by
+hand: `pnpm db:migrate` (with `CLOUDFLARE_API_TOKEN` set). Worker secrets are
+listed in `wrangler.jsonc`.

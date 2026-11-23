@@ -139,7 +139,7 @@ async function status(env: Env) {
     lastSync,
     counts: c,
     callbackDomain: new URL(env.SITE_URL).hostname,
-    rebuilds: !!env.GH_DISPATCH_TOKEN,
+    rebuilds: !!env.DEPLOY_HOOK_URL,
   });
 }
 
