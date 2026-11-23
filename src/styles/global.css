@@ -332,7 +332,9 @@
   @media (prefers-reduced-motion: no-preference) {
     /*
       Decoration never gates content: everything is fully visible by default
-      and only animates where scroll-driven animations exist.
+      and only animates where scroll-driven animations exist. Only opacity and
+      transform here: Safari runs those off the main thread (26.4+), but not
+      stroke-dashoffset, so a line-drawing effect stuttered while scrolling.
     */
     @supports (animation-timeline: view()) {
       .reveal {
@@ -340,26 +342,12 @@
         animation-timeline: view();
         animation-range: entry 0% entry 45%;
       }
-      .draw {
-        stroke-dasharray: 1;
-        animation: draw linear both;
-        animation-timeline: view();
-        animation-range: entry 10% cover 45%;
-      }
     }
   }
   @keyframes reveal {
     from {
       opacity: 0;
       translate: 0 1.5rem;
-    }
-  }
-  @keyframes draw {
-    from {
-      stroke-dashoffset: 1;
-    }
-    to {
-      stroke-dashoffset: 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {

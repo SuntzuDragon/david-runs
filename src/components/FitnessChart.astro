@@ -76,14 +76,7 @@ const labels: Label[] = [
 >
   <path class="grid" d={grid.path} />
   <path d={fit ?? ''} fill="var(--indigo-pale)" opacity="0.75" />
-  <path
-    class="draw"
-    pathLength="1"
-    d={fat}
-    fill="none"
-    stroke="var(--persimmon)"
-    stroke-width="1.6"
-  />
+  <path d={fat} fill="none" stroke="var(--persimmon)" stroke-width="1.6" />
   <path class="grid" d={`M0 ${yf(0)}H${W}`} />
   <path d={formPos ?? ''} fill="var(--moss)" opacity="0.8" />
   <path d={formNeg ?? ''} fill="var(--vermilion)" opacity="0.7" />

@@ -82,5 +82,5 @@ const label = metric === 'distance' ? 'miles' : 'feet climbed';
   <path class="grid" d={grid.path} />
   <path d={past} fill={metric === 'gain' ? 'var(--moss)' : 'var(--indigo-pale)'} opacity="0.9" />
   <path d={current} fill="var(--persimmon)" />
-  <path class="draw" pathLength="1" d={trend} fill="none" stroke="var(--sumi)" stroke-width="2" />
+  <path d={trend} fill="none" stroke="var(--sumi)" stroke-width="2" />
 </ChartFrame>
