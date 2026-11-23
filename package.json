@@ -1,0 +1,43 @@
+{
+  "name": "david-runs",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.30.2",
+  "scripts": {
+    "dev": "astro dev",
+    "data": "tsx scripts/fetch-data.ts",
+    "build": "astro build",
+    "preview": "pnpm build && wrangler dev",
+    "check": "astro check && tsc -p worker --noEmit",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "pnpm format:check && pnpm check && pnpm test && pnpm build",
+    "db:migrate": "wrangler d1 migrations apply david-runs --remote"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter-tight": "5.3.0",
+    "@fontsource/shippori-mincho-b1": "5.3.0",
+    "@garmin/fitsdk": "21.222.0",
+    "astro": "7.4.13",
+    "d3-array": "3.2.5",
+    "d3-scale": "4.0.3",
+    "d3-shape": "3.2.1",
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@cloudflare/workers-types": "^5.20261123.1",
+    "@types/d3-array": "^3.2.2",
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.2.0",
+    "@types/node": "^24.19.2",
+    "prettier": "3.10.1",
+    "prettier-plugin-astro": "1.1.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vitest": "5.1.1",
+    "wrangler": "4.166.0"
+  }
+}

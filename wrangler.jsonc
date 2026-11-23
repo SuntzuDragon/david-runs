@@ -1,0 +1,50 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "david-runs",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-11-01",
+
+  // The site is static and served straight from assets; only /api/* wakes
+  // the Worker, so page views are never billed as invocations.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    // Pairs with Astro's trailingSlash: 'never' so /trends is a 200 from
+    // dist/trends/index.html with no redirect hop.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+
+  // Custom Domain, not a Route: the Worker is the origin. Wrangler creates the
+  // DNS record and certificate because imcb.dev is on this account.
+  "routes": [{ "pattern": "david-runs.imcb.dev", "custom_domain": true }],
+  "workers_dev": false,
+
+  // D1 holds runs, gear and encrypted Strava credentials. Free plan, no card.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "david-runs",
+      "database_id": "ce3521f5-2159-41ff-9c49-c74bdf02073b",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  // Every 15 minutes: matches Strava's rate window, and backfills a long
+  // history a little at a time without ever tripping the limit.
+  "triggers": { "crons": ["*/15 * * * *"] },
+
+  "vars": {
+    "SITE_URL": "https://david-runs.imcb.dev",
+    "GH_REPO": "SuntzuDragon/david-runs",
+  },
+
+  // Secrets (wrangler secret put):
+  //   ENC_KEY           base64 32 bytes: AES-GCM for stored secrets, HMAC for the admin cookie
+  //   SETUP_CODE        the code Dad types to open /setup
+  //   EXPORT_TOKEN      the build reads /api/export with this (also a GitHub Actions secret)
+  //   GH_DISPATCH_TOKEN fine-grained PAT, this repo only, Contents: read and write
+
+  "observability": { "enabled": true },
+}

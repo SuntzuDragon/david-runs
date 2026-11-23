@@ -1,0 +1,93 @@
+---
+/** One run's elevation profile, with mile ticks and the high point marked. */
+import { area, line, curveCatmullRom } from 'd3-shape';
+import { scaleLinear } from 'd3-scale';
+import ChartFrame from './ChartFrame.astro';
+import { FT, MI } from '../lib/stats';
+import { dot, yGrid, type Label } from '../lib/chart';
+
+interface Props {
+  profile: [number, number][];
+  compact?: boolean;
+  id?: string;
+  height?: string;
+  mobileHeight?: string;
+}
+const {
+  profile,
+  compact = false,
+  id,
+  height = compact ? '110px' : '240px',
+  mobileHeight = compact ? '90px' : '200px',
+} = Astro.props;
+const W = 1000;
+const H = 300;
+const total = profile[profile.length - 1]?.[0] ?? 1;
+const lo = Math.min(...profile.map((p) => p[1]));
+const hi = Math.max(...profile.map((p) => p[1]));
+const span = Math.max(hi - lo, 60);
+const x = scaleLinear([0, total], [0, W]);
+const y = scaleLinear([lo - span * 0.08, lo + span * 1.08], [H, compact ? 6 : 24]);
+const fill = area<[number, number]>()
+  .x(([d]) => x(d))
+  .y0(H)
+  .y1(([, e]) => y(e))
+  .curve(curveCatmullRom)
+  .digits(1)(profile);
+const stroke = line<[number, number]>()
+  .x(([d]) => x(d))
+  .y(([, e]) => y(e))
+  .curve(curveCatmullRom)
+  .digits(1)(profile);
+const top = profile.reduce((a, b) => (b[1] > a[1] ? b : a));
+const miles = Math.floor(total / MI);
+const tickEvery = miles > 30 ? 10 : miles > 12 ? 5 : miles > 5 ? 2 : 1;
+const ticks = Array.from({ length: Math.floor(miles / tickEvery) }, (_, i) => (i + 1) * tickEvery);
+const ft = (m: number) => Math.round(m / FT).toLocaleString('en-US');
+const grid = compact ? { path: '', labels: [] } : yGrid(y.ticks(3), y, W, (t) => `${ft(t)} ft`);
+const topAnchor = x(top[0]) > W * 0.85 ? 'end' : x(top[0]) < W * 0.15 ? 'start' : 'middle';
+const labels: Label[] = compact
+  ? []
+  : [
+      ...grid.labels,
+      ...ticks.map((m) => ({ x: x(m * MI), y: H, text: `${m} mi`, class: 'xtick' })),
+      {
+        x: x(top[0]),
+        y: y(top[1]) - 22,
+        text: `${ft(top[1])} ft`,
+        anchor: topAnchor,
+        class: 'hot',
+      },
+    ];
+---
+
+<ChartFrame
+  W={W}
+  H={H}
+  labels={labels}
+  ariaLabel={`Elevation profile: ${ft(hi - lo)} ft from the low point to the high point at ${ft(hi)} ft`}
+  height={height}
+  mobileHeight={mobileHeight}
+  class={compact ? 'compact' : undefined}
+>
+  <defs>
+    <linearGradient id="profile-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--indigo-mid)" stop-opacity="0.55"></stop>
+      <stop offset="1" stop-color="var(--indigo-mist)" stop-opacity="0.12"></stop>
+    </linearGradient>
+  </defs>
+  {grid.path && <path class="grid" d={grid.path} />}
+  <path d={fill} fill="url(#profile-fill)" />
+  <path
+    class="draw"
+    pathLength="1"
+    d={stroke}
+    fill="none"
+    stroke="var(--indigo)"
+    stroke-width="2"
+    style={id ? `view-transition-name: profile-${id}` : undefined}
+  />
+  {!compact && (
+    <path class="dot" d={dot(x(top[0]), y(top[1]))} stroke="var(--vermilion)" stroke-width="9" />
+  )}
+</ChartFrame>

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.dev.vars
+# Real data is pulled at build time and never committed
+data/activities.json
+*.log
+.env*

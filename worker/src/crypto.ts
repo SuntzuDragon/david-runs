@@ -1,0 +1,76 @@
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+const hex = (buf: ArrayBuffer): string =>
+  [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+export async function sha256Hex(s: string): Promise<string> {
+  return hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+}
+
+/** Length-independent constant-time compare for hex digests. */
+export function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/* ---------- AES-GCM for the Strava client secret and tokens ---------- */
+
+const b64d = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const b64e = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+
+async function key(raw: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', b64d(raw), 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+
+export async function encryptSecret(encKey: string, plain: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    await key(encKey),
+    enc.encode(plain),
+  );
+  return `${b64e(iv)}.${b64e(new Uint8Array(ct))}`;
+}
+
+export async function decryptSecret(encKey: string, blob: string): Promise<string | null> {
+  const [ivPart, ctPart] = blob.split('.');
+  if (!ivPart || !ctPart) return null;
+  try {
+    const pt = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64d(ivPart) },
+      await key(encKey),
+      b64d(ctPart),
+    );
+    return dec.decode(pt);
+  } catch {
+    return null;
+  }
+}
+
+/* ---------- Signed admin cookie ---------- */
+
+async function hmacKey(encKey: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', b64d(encKey), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+  ]);
+}
+
+/** `exp.sig`: an expiry in ms and its HMAC. Nothing else to forge or leak. */
+export async function signSession(encKey: string, ttlMs: number): Promise<string> {
+  const exp = String(Date.now() + ttlMs);
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(encKey), enc.encode(`admin|${exp}`));
+  return `${exp}.${hex(sig)}`;
+}
+
+export async function verifySession(encKey: string, token: string | null): Promise<boolean> {
+  if (!token) return false;
+  const [exp, sig] = token.split('.');
+  if (!exp || !sig || !(Number(exp) > Date.now())) return false;
+  const want = await crypto.subtle.sign('HMAC', await hmacKey(encKey), enc.encode(`admin|${exp}`));
+  return safeEqual(hex(want), sig);
+}
+
+export const randomToken = () => hex(crypto.getRandomValues(new Uint8Array(16)).buffer);

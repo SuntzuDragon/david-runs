@@ -1,0 +1,298 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shape from '../../components/Shape.astro';
+import Profile from '../../components/Profile.astro';
+import Stat from '../../components/Stat.astro';
+import { site } from '../../lib/site';
+import type { Activity } from '../../lib/model';
+import { date, duration, feet, miles, pace, paceOf, timeOfDay, weekday } from '../../lib/format';
+import { FT, MI, gapSpeed } from '../../lib/stats';
+
+export function getStaticPaths() {
+  const { all } = site();
+  return all.map((run, i) => ({
+    params: { id: run.id },
+    props: { run, prev: all[i - 1], next: all[i + 1] },
+  }));
+}
+
+interface Props {
+  run: Activity;
+  prev?: Activity;
+  next?: Activity;
+}
+const { run, prev, next } = Astro.props;
+const s = site();
+const gap = gapSpeed(run);
+const splits = run.splits ?? [];
+const maxSplit = Math.max(...splits.map((x) => x.moving / (x.distance / MI)), 1);
+const minSplit = Math.min(...splits.map((x) => x.moving / (x.distance / MI)));
+const steepest = splits.reduce<(typeof splits)[number] | undefined>(
+  (a, b) => (!a || b.elev > a.elev ? b : a),
+  undefined,
+);
+// How this run sits against everything else with the same name.
+const same = s.all.filter((a) => a.name === run.name);
+const rank =
+  [...same]
+    .sort((a, b) => a.moving / a.distance - b.moving / b.distance)
+    .findIndex((a) => a.id === run.id) + 1;
+---
+
+<Base
+  title={`${run.name}, ${date(run.start)}`}
+  description={`${miles(run.distance)} mi and ${feet(run.gain)} ft on ${date(run.start)}.`}
+>
+  <article class="wrap run">
+    <header class="run-head">
+      <Shape shape={run.shape} size={220} id={run.id} strokeWidth={2.4} class="big-shape" />
+      <div class="titles">
+        <p class="kicker">
+          {weekday(run.start)}, {date(run.start)} · {timeOfDay(run.start)}
+          {run.race && <span class="race-tag">Race</span>}
+        </p>
+        <h1>{run.name}</h1>
+        {same.length > 2 && (
+          <p class="note">
+            He has run {run.name} {same.length} times. This was his{' '}
+            {rank === 1 ? 'fastest' : `#${rank} by pace`}.
+          </p>
+        )}
+        {!s.data.sample && (
+          <p>
+            <a
+              class="view-on-strava"
+              href={`https://www.strava.com/activities/${run.id}`}
+              rel="noopener"
+            >
+              View on Strava
+            </a>
+          </p>
+        )}
+      </div>
+    </header>
+
+    <dl class="grid-stats stats">
+      <Stat label="Distance" value={miles(run.distance)} unit="mi" />
+      <Stat label="Climbing" value={feet(run.gain)} unit="ft" />
+      <Stat label="Moving time" value={duration(run.moving)} />
+      <Stat
+        label="Pace"
+        value={paceOf(run.distance, run.moving)}
+        unit="/mi"
+        note={gap ? `Grade-adjusted ${pace(MI / gap)}/mi` : undefined}
+      />
+      {run.hr && (
+        <Stat
+          label="Heart rate"
+          value={String(run.hr)}
+          unit="bpm"
+          note={run.maxHr ? `Max ${run.maxHr}` : undefined}
+        />
+      )}
+    </dl>
+
+    {run.profile && run.profile.length > 1 && (
+      <section class="section">
+        <h2 class="h3">Elevation</h2>
+        <Profile profile={run.profile} id={run.id} />
+      </section>
+    )}
+
+    {splits.length > 1 && (
+      <section class="section">
+        <h2 class="h3">Mile by mile</h2>
+        <table class="splits">
+          <thead>
+            <tr>
+              <th scope="col">Mile</th>
+              <th scope="col">Pace</th>
+              <th scope="col" class="bar-col">
+                <span class="visually-hidden">Pace bar</span>
+              </th>
+              <th scope="col">Elev</th>
+              {run.hr && <th scope="col">HR</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {splits.map((sp, i) => {
+              const secPerMi = sp.moving / (sp.distance / MI);
+              const w = 20 + ((secPerMi - minSplit) / Math.max(1, maxSplit - minSplit)) * 80;
+              return (
+                <tr class:list={{ steep: sp === steepest && sp.elev > 0 }}>
+                  <td class="num">{i + 1}</td>
+                  <td class="num">{pace(secPerMi)}</td>
+                  <td class="bar-col">
+                    <span class="bar" style={`--w:${w}%`} />
+                  </td>
+                  <td class="num">
+                    {sp.elev > 0 ? '+' : ''}
+                    {Math.round(sp.elev / FT)} ft
+                  </td>
+                  {run.hr && <td class="num">{sp.hr ?? ''}</td>}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p class="note">Longer bars are slower miles. Climbing miles are slow on purpose.</p>
+      </section>
+    )}
+
+    {((run.bests?.length ?? 0) > 0 || (run.segments?.length ?? 0) > 0) && (
+      <section class="section efforts">
+        {run.bests && run.bests.length > 0 && (
+          <div>
+            <h2 class="h3">Best efforts inside this run</h2>
+            <dl class="kv">
+              {run.bests.map((b) => (
+                <div>
+                  <dt>{b.name}</dt>
+                  <dd class="num">{duration(b.time)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+        {run.segments && run.segments.length > 0 && (
+          <div>
+            <h2 class="h3">Home climbs</h2>
+            <dl class="kv">
+              {run.segments.map((g) => (
+                <div>
+                  <dt>
+                    <a href={`/climbs#${g.segmentId}`}>{g.name}</a>
+                  </dt>
+                  <dd class="num">{duration(g.time)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </section>
+    )}
+
+    <nav class="pager" aria-label="Neighbouring runs">
+      {prev ? (
+        <a href={`/runs/${prev.id}`} rel="prev">
+          ← {prev.name}
+          <span>{date(prev.start)}</span>
+        </a>
+      ) : (
+        <span />
+      )}
+      {next && (
+        <a class="next" href={`/runs/${next.id}`} rel="next">
+          {next.name} →<span>{date(next.start)}</span>
+        </a>
+      )}
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .run-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--space-m) var(--space-l);
+    padding-top: var(--space-l);
+  }
+  .run-head :global(.big-shape) {
+    color: var(--indigo);
+    width: clamp(120px, 28vw, 220px);
+    height: auto;
+  }
+  .titles {
+    display: grid;
+    gap: var(--space-xs);
+  }
+  .titles h1 {
+    font-size: var(--step-3);
+  }
+  .race-tag {
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.5rem;
+    background: var(--persimmon);
+    color: var(--paper);
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+  }
+  .stats {
+    margin-top: var(--space-l);
+  }
+  .h3 {
+    font-size: var(--step-1);
+    margin-bottom: var(--space-s);
+  }
+  .splits {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--step--1);
+  }
+  .splits th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--sumi-soft);
+    padding: 0.3rem 0.5rem;
+    border-bottom: 1px solid var(--paper-edge);
+  }
+  .splits td {
+    padding: 0.28rem 0.5rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--paper-edge) 50%, transparent);
+  }
+  .bar-col {
+    width: 45%;
+  }
+  .bar {
+    display: block;
+    height: 8px;
+    width: var(--w);
+    background: var(--indigo-pale);
+    border-radius: 2px;
+  }
+  .steep .bar {
+    background: var(--persimmon);
+  }
+  .efforts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-l);
+  }
+  .kv div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--paper-edge);
+  }
+  .kv dd {
+    font-weight: 600;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-m);
+    margin-top: var(--space-l);
+    padding-top: var(--space-m);
+    border-top: 1px solid var(--paper-edge);
+  }
+  .pager a {
+    display: grid;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .pager span {
+    font-size: var(--step--1);
+    font-weight: 400;
+    color: var(--sumi-soft);
+  }
+  .next {
+    text-align: right;
+  }
+  @media (max-width: 34rem) {
+    .run-head {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

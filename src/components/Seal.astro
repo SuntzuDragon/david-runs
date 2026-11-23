@@ -1,0 +1,33 @@
+---
+/**
+ * A hanko-style seal, the red stamp on a woodblock print. 山 (mountain) is
+ * set in a four-glyph subset of Shippori Mincho so it costs 2 KB.
+ */
+interface Props {
+  size?: number;
+  glyph?: '山' | '走' | '道' | '峰';
+}
+const { size = 40, glyph = '山' } = Astro.props;
+---
+
+<span class="seal" style={`--size:${size}px`} aria-hidden="true">
+  {glyph}
+</span>
+
+<style>
+  .seal {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--size);
+    block-size: var(--size);
+    background: var(--vermilion);
+    color: var(--paper);
+    font-family: 'Seal', serif;
+    font-size: calc(var(--size) * 0.66);
+    line-height: 1;
+    border-radius: 4px;
+    /* A stamp is never perfectly square on the page. */
+    rotate: -3deg;
+    box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--vermilion) 70%, black);
+  }
+</style>

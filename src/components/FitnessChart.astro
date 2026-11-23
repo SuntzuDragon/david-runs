@@ -1,0 +1,90 @@
+---
+/**
+ * Fitness (42-day load) as a filled hill, fatigue (7-day) as a thin line,
+ * and form underneath as a band that goes vermilion when he is digging a hole
+ * and moss when he is fresh. Last 12 months.
+ */
+import { area, line, curveMonotoneX } from 'd3-shape';
+import { scaleLinear, scaleUtc } from 'd3-scale';
+import ChartFrame from './ChartFrame.astro';
+import type { FitnessPoint } from '../lib/stats';
+import { yGrid, type Label } from '../lib/chart';
+
+interface Props {
+  points: FitnessPoint[];
+}
+const { points: daily } = Astro.props;
+// Every third day: still smooth, a third of the bytes.
+const points = daily.filter((_, i) => i % 3 === 0 || i === daily.length - 1);
+const W = 1000;
+const H = 340;
+const split = 230;
+const x = scaleUtc([new Date(points[0]!.day), new Date(points[points.length - 1]!.day)], [0, W]);
+const yMax = Math.max(...points.map((p) => Math.max(p.fitness, p.fatigue)));
+const y = scaleLinear([0, yMax * 1.05], [split, 10]).nice();
+const fMax = Math.max(...points.map((p) => Math.abs(p.form)), 1);
+const yf = scaleLinear([-fMax, fMax], [H, split + 24]);
+const px = (p: FitnessPoint) => x(new Date(p.day));
+const fit = area<FitnessPoint>()
+  .x(px)
+  .y0(split)
+  .y1((p) => y(p.fitness))
+  .curve(curveMonotoneX)
+  .digits(1)(points);
+const fat = line<FitnessPoint>()
+  .x(px)
+  .y((p) => y(p.fatigue))
+  .curve(curveMonotoneX)
+  .digits(1)(points);
+const formPos = area<FitnessPoint>()
+  .x(px)
+  .y0(yf(0))
+  .y1((p) => yf(Math.max(0, p.form)))
+  .curve(curveMonotoneX)
+  .digits(1)(points);
+const formNeg = area<FitnessPoint>()
+  .x(px)
+  .y0(yf(0))
+  .y1((p) => yf(Math.min(0, p.form)))
+  .curve(curveMonotoneX)
+  .digits(1)(points);
+const grid = yGrid(
+  y.ticks(3).filter((t) => t > 0),
+  y,
+  W,
+  String,
+);
+const labels: Label[] = [
+  ...grid.labels,
+  { x: 0, y: yf(0), text: 'form', class: 'ytick' },
+  ...x.ticks(6).map((d) => ({
+    x: x(d),
+    y: H,
+    text: d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }),
+    class: 'xtick',
+  })),
+];
+---
+
+<ChartFrame
+  W={W}
+  H={H}
+  labels={labels}
+  ariaLabel="Fitness, fatigue and form over the last year"
+  height="300px"
+  mobileHeight="260px"
+>
+  <path class="grid" d={grid.path} />
+  <path d={fit ?? ''} fill="var(--indigo-pale)" opacity="0.75" />
+  <path
+    class="draw"
+    pathLength="1"
+    d={fat}
+    fill="none"
+    stroke="var(--persimmon)"
+    stroke-width="1.6"
+  />
+  <path class="grid" d={`M0 ${yf(0)}H${W}`} />
+  <path d={formPos ?? ''} fill="var(--moss)" opacity="0.8" />
+  <path d={formNeg ?? ''} fill="var(--vermilion)" opacity="0.7" />
+</ChartFrame>

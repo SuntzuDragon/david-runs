@@ -1,0 +1,350 @@
+@layer reset, tokens, base, layout, components, motion;
+
+@font-face {
+  font-family: 'Shippori';
+  src: url('/fonts/shippori-mincho-b1-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Shippori';
+  src: url('/fonts/shippori-mincho-b1-latin-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter Tight';
+  src: url('/fonts/inter-tight-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+/* Four kanji only (山 走 道 峰), 2 KB, for the seal. Never used for text. */
+@font-face {
+  font-family: 'Seal';
+  src: url('/fonts/seal.woff2') format('woff2');
+  font-display: block;
+}
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  * {
+    margin: 0;
+  }
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+@layer tokens {
+  /*
+    Woodblock & Wasatch. Washi paper, sumi and indigo ink, persimmon for
+    emphasis, moss for growth. Lifted from his own feed: indigo-and-white
+    ceramics, kimono textiles, Hokusai, and Wasatch ridgelines at dusk.
+    No colours outside this set.
+  */
+  :root {
+    color-scheme: light;
+
+    --paper: oklch(0.955 0.018 85);
+    --paper-deep: oklch(0.915 0.026 82);
+    --paper-edge: oklch(0.86 0.03 80);
+    --sumi: oklch(0.24 0.025 260);
+    --sumi-soft: oklch(0.43 0.025 260);
+    --sumi-faint: oklch(0.62 0.02 260);
+    --indigo: oklch(0.38 0.09 258);
+    --indigo-mid: oklch(0.55 0.075 255);
+    --indigo-pale: oklch(0.75 0.045 250);
+    --indigo-mist: oklch(0.86 0.025 245);
+    --persimmon: oklch(0.64 0.16 42);
+    --vermilion: oklch(0.55 0.18 32);
+    --moss: oklch(0.55 0.07 125);
+    --gold: oklch(0.78 0.11 80);
+    /* Strava's own orange. Reserved for "View on Strava" links, per their brand rules. */
+    --strava: #fc5200;
+
+    --font-display: 'Shippori', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    --font-body: 'Inter Tight', ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+    --step--1: clamp(0.8rem, 0.78rem + 0.1vw, 0.86rem);
+    --step-0: clamp(1rem, 0.97rem + 0.15vw, 1.08rem);
+    --step-1: clamp(1.2rem, 1.12rem + 0.4vw, 1.45rem);
+    --step-2: clamp(1.5rem, 1.3rem + 0.9vw, 2.1rem);
+    --step-3: clamp(2rem, 1.6rem + 2vw, 3.4rem);
+    --step-4: clamp(2.8rem, 2rem + 4.2vw, 6rem);
+
+    --space-xs: 0.5rem;
+    --space-s: 0.875rem;
+    --space-m: 1.5rem;
+    --space-l: clamp(2.5rem, 2rem + 2.5vw, 4rem);
+    --space-xl: clamp(4rem, 3rem + 5vw, 8rem);
+
+    --measure: 68ch;
+    --wide: 72rem;
+    --radius: 3px;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@layer base {
+  html,
+  body {
+    /* Both, explicitly: iOS Safari tints its toolbars by sampling the page. */
+    background-color: var(--paper);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    color: var(--sumi);
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    line-height: 1.55;
+    font-feature-settings: 'ss01', 'cv11';
+    min-height: 100svh;
+    /*
+      Washi fibre: two faint noise layers instead of an image, so the paper
+      texture costs no request and scales without blur.
+    */
+    background-image:
+      radial-gradient(circle at 20% 10%, oklch(1 0 0 / 0.5), transparent 40%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+    max-width: var(--measure);
+  }
+  a {
+    color: var(--indigo);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  a:hover {
+    color: var(--vermilion);
+  }
+  :focus-visible {
+    outline: 2px solid var(--persimmon);
+    outline-offset: 3px;
+  }
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@layer layout {
+  .wrap {
+    width: min(100% - 2 * var(--space-m), var(--wide));
+    margin-inline: auto;
+  }
+  .section {
+    padding-block: var(--space-l);
+  }
+  .stack > * + * {
+    margin-top: var(--space-s);
+  }
+  .grid-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+    gap: var(--space-m) var(--space-l);
+  }
+}
+
+@layer components {
+  .kicker {
+    font-family: var(--font-body);
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sumi-soft);
+  }
+  .section-head {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: var(--space-m);
+  }
+  .section-head h2 {
+    font-size: var(--step-3);
+  }
+  .section-head p {
+    color: var(--sumi-soft);
+  }
+  .card {
+    background: color-mix(in oklch, var(--paper) 70%, white);
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--radius);
+    padding: var(--space-m);
+  }
+  .page-head {
+    padding-top: var(--space-l);
+    display: grid;
+    gap: var(--space-s);
+  }
+  .page-head h1 {
+    font-size: var(--step-4);
+  }
+  .lede {
+    font-size: var(--step-1);
+    color: var(--sumi-soft);
+  }
+  /* Charts: see ChartFrame.astro for why marks and labels are split. */
+  .chart-frame {
+    position: relative;
+    height: var(--hm);
+    margin: 0.5rem 0 1.75rem;
+  }
+  @media (min-width: 48rem) {
+    .chart-frame {
+      height: var(--h);
+    }
+  }
+  .chart-frame svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .chart-frame svg * {
+    vector-effect: non-scaling-stroke;
+  }
+  .chart-frame .grid {
+    stroke: var(--paper-edge);
+    stroke-width: 1;
+  }
+  .chart-frame .dot {
+    stroke-linecap: round;
+  }
+  .chart-frame .labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .lbl {
+    position: absolute;
+    translate: 0 -50%;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--sumi-soft);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 48rem) {
+    .lbl {
+      font-size: 12px;
+    }
+  }
+  .lbl.middle {
+    translate: -50% -50%;
+  }
+  .lbl.end {
+    translate: -100% -50%;
+  }
+  /* Y-axis values sit on top of their gridline at the left edge. */
+  .lbl.ytick {
+    translate: 0 -125%;
+    color: var(--sumi-faint);
+  }
+  .lbl.xtick {
+    translate: -50% 0.6rem;
+  }
+  .lbl.strong {
+    color: var(--sumi);
+    font-weight: 650;
+  }
+  .lbl.hot {
+    color: var(--vermilion);
+    font-weight: 700;
+  }
+  .lbl.orange {
+    color: var(--persimmon);
+    font-weight: 700;
+  }
+  .note {
+    font-size: var(--step--1);
+    color: var(--sumi-soft);
+  }
+  .view-on-strava {
+    color: var(--strava);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+}
+
+@layer motion {
+  /* Cross-document view transitions: every navigation morphs, no JS router. */
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 320ms;
+    animation-timing-function: var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /*
+      Decoration never gates content: everything is fully visible by default
+      and only animates where scroll-driven animations exist.
+    */
+    @supports (animation-timeline: view()) {
+      .reveal {
+        animation: reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 45%;
+      }
+      .draw {
+        stroke-dasharray: 1;
+        animation: draw linear both;
+        animation-timeline: view();
+        animation-range: entry 10% cover 45%;
+      }
+    }
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition {
+      navigation: none;
+    }
+  }
+}

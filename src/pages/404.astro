@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+import Seal from '../components/Seal.astro';
+---
+
+<Base title="Off trail">
+  <div class="wrap lost">
+    <Seal size={72} glyph="道" />
+    <h1>Off trail.</h1>
+    <p class="lede">
+      This path doesn’t go anywhere. <a href="/">Back to the trailhead</a>.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .lost {
+    display: grid;
+    gap: var(--space-m);
+    justify-items: start;
+    padding-block: var(--space-xl);
+  }
+  .lost h1 {
+    font-size: var(--step-4);
+  }
+</style>

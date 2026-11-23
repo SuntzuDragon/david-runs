@@ -1,0 +1,66 @@
+name: Deploy
+
+# Three ways in: a push to main (code changed), the Worker's
+# repository_dispatch (his data changed), or by hand.
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [data-changed]
+  workflow_dispatch:
+
+# A burst of runs uploaded at once becomes one deploy: a newer request
+# cancels a queued one, and the newest always builds with the newest data.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # Real data from the Worker. Before Dad connects it returns no runs, and
+      # the build falls back to the sample.
+      - run: pnpm data
+        env:
+          EXPORT_TOKEN: ${{ secrets.EXPORT_TOKEN }}
+      # Built here rather than by wrangler so a build failure is its own red step.
+      - run: pnpm build
+      - name: Apply D1 migrations
+        uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
+        with:
+          packageManager: pnpm
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: d1 migrations apply david-runs --remote
+      - name: Deploy
+        uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0
+        with:
+          packageManager: pnpm
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+      - name: Smoke test
+        run: |
+          for path in / /trends /runs /races /climbs /setup; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://david-runs.imcb.dev${path}")
+            echo "${path} ${code}"
+            test "$code" = 200
+          done
+          # The API must be locked to strangers.
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://david-runs.imcb.dev/api/setup/status)" = 401

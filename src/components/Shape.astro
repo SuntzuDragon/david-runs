@@ -1,0 +1,57 @@
+---
+/** A route silhouette. No map, no scale, no position: see Activity.shape. */
+interface Props {
+  shape: [number, number][] | undefined;
+  size?: number;
+  id?: string;
+  strokeWidth?: number;
+  class?: string;
+  /**
+   * When the shape carries its view-transition-name. 'always' for pages with a
+   * few shapes; 'hover' for the wall, because a thousand named elements would
+   * each be snapshotted on every navigation. Hover, focus and a tap (:active)
+   * all name it just before the click navigates.
+   */
+  morph?: 'always' | 'hover';
+  /** Keep every nth point: the wall draws 1,000+ tiny shapes and needs fewer. */
+  every?: number;
+}
+const {
+  shape,
+  size = 64,
+  id,
+  strokeWidth = 2.2,
+  class: cls,
+  morph = 'always',
+  every = 1,
+} = Astro.props;
+const full = shape ?? [];
+const pts = every > 1 ? full.filter((_, i) => i % every === 0 || i === full.length - 1) : full;
+// Integers in a 100-unit box keep a page of a thousand of these small.
+const d = pts
+  .map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(50 + x * 88)} ${Math.round(50 + y * 88)}`)
+  .join('');
+---
+
+<svg
+  class:list={['shape', cls, id && `morph-${morph}`]}
+  viewBox="0 0 100 100"
+  width={size}
+  height={size}
+  aria-hidden="true"
+  style={id ? `--vt: shape-${id}` : undefined}
+>
+  <path d={d} fill="none" stroke-width={strokeWidth} vector-effect="non-scaling-stroke" />
+</svg>
+
+<style>
+  .morph-always,
+  :global(a:is(:hover, :focus-visible, :active)) .morph-hover {
+    view-transition-name: var(--vt);
+  }
+  .shape path {
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

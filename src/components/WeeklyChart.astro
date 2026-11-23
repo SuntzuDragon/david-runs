@@ -1,0 +1,86 @@
+---
+/**
+ * Weekly volume as bars, with a 12-week rolling line: the bars show the
+ * texture of real life (sick weeks, race weeks), the line shows the trend.
+ * The week in progress is persimmon.
+ */
+import { line, curveMonotoneX } from 'd3-shape';
+import { scaleLinear } from 'd3-scale';
+import ChartFrame from './ChartFrame.astro';
+import type { Week } from '../lib/stats';
+import { rolling, FT, MI } from '../lib/stats';
+import { r1, yGrid, type Label } from '../lib/chart';
+
+interface Props {
+  weeks: Week[];
+  metric: 'distance' | 'gain';
+  height?: string;
+  mobileHeight?: string;
+}
+const { weeks, metric, height = '260px', mobileHeight = '200px' } = Astro.props;
+const W = 1000;
+const H = 300;
+const top = 12;
+const unit = metric === 'distance' ? MI : FT;
+const vals = weeks.map((w) => w[metric] / unit);
+const avg = rolling(vals, 12);
+const x = scaleLinear([0, weeks.length], [0, W]);
+const y = scaleLinear([0, Math.max(...vals, 1) * 1.05], [H, top]).nice();
+const gap = weeks.length > 120 ? 0 : 0.18;
+const bw = (W / weeks.length) * (1 - gap);
+const bar = (v: number, i: number) => {
+  const h = r1(H - y(v));
+  return h > 0 ? `M${r1(x(i))} ${r1(y(v))}h${r1(bw)}v${h}h${-r1(bw)}z` : '';
+};
+const past = vals.slice(0, -1).map(bar).join('');
+const current = bar(vals[vals.length - 1] ?? 0, vals.length - 1);
+const trend = line<number>()
+  .x((_, i) => x(i + 0.5))
+  .y((v) => y(v))
+  .curve(curveMonotoneX)
+  .digits(1)(avg);
+const fmt = (v: number) =>
+  metric === 'gain' ? (v >= 1000 ? `${Math.round(v / 1000)}k` : `${v}`) : String(Math.round(v));
+const grid = yGrid(
+  y.ticks(3).filter((t) => t > 0),
+  y,
+  W,
+  fmt,
+);
+const firstOfMonth = weeks
+  .map((w, i) => ({ i, d: new Date(w.week) }))
+  .filter(({ d }, i) => i > 0 && d.getUTCDate() <= 7);
+const every = weeks.length > 300 ? 12 : weeks.length > 60 ? 3 : 2;
+// Over many years, label every few Januaries so a phone isn't a wall of digits.
+const yearStep = Math.max(1, Math.ceil(weeks.length / 52 / 6));
+const xLabels: Label[] = firstOfMonth
+  .filter(({ d }) =>
+    every === 12
+      ? d.getUTCMonth() === 0 && d.getUTCFullYear() % yearStep === 0
+      : d.getUTCMonth() % every === 0,
+  )
+  .map(({ i, d }) => ({
+    x: x(i),
+    y: H,
+    text:
+      d.getUTCMonth() === 0
+        ? String(d.getUTCFullYear())
+        : d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }),
+    class: 'xtick',
+  }));
+const label = metric === 'distance' ? 'miles' : 'feet climbed';
+---
+
+<ChartFrame
+  W={W}
+  H={H}
+  labels={[...grid.labels, ...xLabels]}
+  ariaLabel={`Weekly ${label} over ${weeks.length} weeks, with a 12-week average. Latest week: ${fmt(Math.round(vals[vals.length - 1] ?? 0))}.`}
+  height={height}
+  mobileHeight={mobileHeight}
+>
+  <path class="grid" d={grid.path} />
+  <path d={past} fill={metric === 'gain' ? 'var(--moss)' : 'var(--indigo-pale)'} opacity="0.9" />
+  <path d={current} fill="var(--persimmon)" />
+  <path class="draw" pathLength="1" d={trend} fill="none" stroke="var(--sumi)" stroke-width="2" />
+</ChartFrame>

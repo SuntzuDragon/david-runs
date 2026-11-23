@@ -1,0 +1,154 @@
+---
+/**
+ * The hero: his biggest climbs stacked as woodblock mountain layers, back
+ * (palest, farthest) to front (deep indigo). Each layer is a real elevation
+ * profile from one of his runs, so the range on the home page is literally
+ * made of his mountains. The gradient on each layer is bokashi, the
+ * ukiyo-e printers' hand-wiped colour fade.
+ */
+import { area, curveLinear } from 'd3-shape';
+import type { Activity } from '../lib/model';
+
+interface Props {
+  runs: Activity[];
+  height?: number;
+}
+const { runs, height = 420 } = Astro.props;
+const W = 1600;
+const H = height;
+const LAYERS = 5;
+const withProfiles = runs.filter((r) => r.profile && r.profile.length > 2);
+// Three runs end to end per layer, so each layer is a range with several
+// peaks instead of one smooth out-and-back hill.
+const groups = Array.from({ length: LAYERS }, (_, i) =>
+  withProfiles.filter((_, j) => j % LAYERS === i),
+).filter((g) => g.length > 0);
+const fills = ['--indigo-mist', '--indigo-pale', '--indigo-mid', '--indigo', '--sumi'];
+
+const paths = groups.map((group, i) => {
+  // Each run takes an equal share of the width, whatever its real length.
+  // Each run is scaled to its own range and tapered to zero at both ends, so
+  // neighbours meet in a valley instead of a cliff where one run finished
+  // higher than the next one started.
+  const pts: [number, number][] = [];
+  group.forEach((r, k) => {
+    const p = r.profile!;
+    const total = p[p.length - 1]![0] || 1;
+    const plo = Math.min(...p.map((x) => x[1]));
+    const phi = Math.max(...p.map((x) => x[1]));
+    const prel = phi - plo || 1;
+    for (const [d, e] of p) {
+      const t = d / total;
+      const taper = Math.pow(Math.sin(Math.PI * t), 0.35);
+      pts.push([
+        (k + t) / group.length,
+        ((e - plo) / prel) * taper * (0.75 + 0.25 * ((k + i) % 2)),
+      ]);
+    }
+  });
+  const lo = 0;
+  const rel = 1;
+  // Far layers sit high and low-contrast, the near one is darkest and lowest.
+  const depth = i / Math.max(1, groups.length - 1);
+  const base = H * (0.5 + depth * 0.36);
+  const amp = H * (0.34 + depth * 0.1);
+  const flip = i % 2 === 1;
+  const gen = area<[number, number]>()
+    .x(([t]) => {
+      // Stagger each layer sideways so valleys don't stack into one column.
+      const x = t * (W + 520) - 260 + (((i * 0.37) % 1) - 0.5) * 420;
+      return flip ? W - x : x;
+    })
+    .y0(H)
+    .y1(([, e]) => base - ((e - lo) / rel) * amp)
+    // Straight segments keep the carved, slightly faceted edge of a woodblock.
+    .curve(curveLinear)
+    .digits(1);
+  return {
+    d: gen(pts) ?? '',
+    edge: gen.lineY1()(pts) ?? '',
+    fill: fills[fills.length - groups.length + i] ?? '--indigo',
+    names: group.map((g) => g.name),
+  };
+});
+---
+
+<svg
+  class="ridgeline"
+  viewBox={`0 0 ${W} ${H}`}
+  preserveAspectRatio="xMidYMax slice"
+  role="img"
+  aria-label={`Mountain layers drawn from the elevation profiles of ${paths.flatMap((p) => p.names).join(', ')}`}
+>
+  <defs>
+    {paths.map((p, i) => (
+      <linearGradient id={`bokashi-${i}`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color={`var(${p.fill})`} />
+        <stop offset="1" stop-color={`var(${p.fill})`} stop-opacity="0.72" />
+      </linearGradient>
+    ))}
+  </defs>
+  <circle class="sun" cx={W * 0.76} cy={H * 0.3} r={H * 0.1} />
+  {paths.map((p, i) => (
+    <g class="layer" style={`--i:${i}`}>
+      <path d={p.d} fill={`url(#bokashi-${i})`} />
+      <path class="edge" d={p.edge} fill="none" />
+    </g>
+  ))}
+</svg>
+
+<style>
+  .ridgeline {
+    width: 100%;
+    height: clamp(240px, 46svh, 460px);
+  }
+  .sun {
+    fill: var(--persimmon);
+  }
+  /* The light carved edge a woodblock leaves along each ridge. */
+  .edge {
+    stroke: var(--paper);
+    stroke-opacity: 0.35;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .layer {
+      animation: rise 1.1s var(--ease-out) both;
+      animation-delay: calc(var(--i) * 90ms);
+    }
+    .sun {
+      animation: sunrise 1.6s var(--ease-out) both;
+    }
+    /* As the page scrolls, near layers move faster than far ones. */
+    @supports (animation-timeline: scroll()) {
+      .layer {
+        animation:
+          rise 1.1s var(--ease-out) both,
+          parallax linear both;
+        animation-delay: calc(var(--i) * 90ms), 0s;
+        animation-timeline: auto, scroll();
+        animation-range:
+          normal,
+          0 60svh;
+      }
+    }
+  }
+  @keyframes rise {
+    from {
+      translate: 0 18%;
+      opacity: 0;
+    }
+  }
+  @keyframes sunrise {
+    from {
+      translate: 0 30%;
+      opacity: 0;
+    }
+  }
+  @keyframes parallax {
+    to {
+      translate: 0 calc(var(--i) * 3%);
+    }
+  }
+</style>

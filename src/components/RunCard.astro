@@ -1,0 +1,66 @@
+---
+import type { Activity } from '../lib/model';
+import Shape from './Shape.astro';
+import { date, feet, miles } from '../lib/format';
+
+interface Props {
+  run: Activity;
+}
+const { run } = Astro.props;
+---
+
+<a class="run-card" href={`/runs/${run.id}`}>
+  <Shape shape={run.shape} size={72} id={run.id} />
+  <span class="meta">
+    <span class="name">{run.name}</span>
+    <span class="when">{date(run.start)}</span>
+    <span class="nums num">
+      {miles(run.distance)} mi · {feet(run.gain)} ft
+    </span>
+  </span>
+</a>
+
+<style>
+  .run-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.8rem;
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: var(--sumi);
+    background: color-mix(in oklch, var(--paper) 60%, white);
+    border: 1px solid var(--paper-edge);
+    transition:
+      translate 200ms var(--ease-out),
+      border-color 200ms;
+  }
+  .run-card:hover {
+    translate: 0 -2px;
+    border-color: var(--indigo-pale);
+    color: var(--sumi);
+  }
+  .run-card :global(.shape) {
+    color: var(--indigo);
+  }
+  .meta {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+  .name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-1);
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .when,
+  .nums {
+    font-size: var(--step--1);
+    color: var(--sumi-soft);
+  }
+</style>

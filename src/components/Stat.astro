@@ -1,0 +1,47 @@
+---
+interface Props {
+  label: string;
+  value: string;
+  unit?: string;
+  note?: string;
+  big?: boolean;
+}
+const { label, value, unit, note, big = false } = Astro.props;
+---
+
+<div class:list={['stat', { big }]}>
+  <dt class="kicker">{label}</dt>
+  <dd>
+    <span class="value num">{value}</span>
+    {unit && <span class="unit">{unit}</span>}
+    {note && <span class="note">{note}</span>}
+  </dd>
+</div>
+
+<style>
+  .stat dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.3em;
+    margin-top: 0.2rem;
+  }
+  .value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-2);
+    line-height: 1;
+  }
+  .big .value {
+    font-size: var(--step-4);
+    letter-spacing: -0.02em;
+  }
+  .unit {
+    font-weight: 600;
+    color: var(--sumi-soft);
+  }
+  .note {
+    flex-basis: 100%;
+    margin-top: 0.3rem;
+  }
+</style>

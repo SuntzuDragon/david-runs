@@ -1,0 +1,78 @@
+---
+/**
+ * Every attempt at one climb: a dot per effort, and a step line that only
+ * ever moves down, tracing his best time as it fell over the years.
+ */
+import { line, curveStepAfter } from 'd3-shape';
+import { scaleLinear, scaleUtc } from 'd3-scale';
+import ChartFrame from './ChartFrame.astro';
+import { dayOf } from '../lib/stats';
+import { duration } from '../lib/format';
+import { dot, yGrid, type Label } from '../lib/chart';
+
+interface Props {
+  history: { id: string; start: string; time: number; pr: boolean }[];
+  until: number;
+}
+const { history, until } = Astro.props;
+const W = 1000;
+const H = 280;
+const x = scaleUtc([new Date(dayOf(history[0]!.start)), new Date(until)], [0, W - 8]);
+const times = history.map((h) => h.time);
+const y = scaleLinear([Math.min(...times) * 0.97, Math.max(...times) * 1.02], [H, 16]).nice();
+let best = Infinity;
+const steps: [number, number][] = [];
+for (const h of history) {
+  best = Math.min(best, h.time);
+  steps.push([dayOf(h.start), best]);
+}
+steps.push([until, best]);
+const prLine = line<[number, number]>()
+  .x(([d]) => x(new Date(d)))
+  .y(([, t]) => y(t))
+  .curve(curveStepAfter)
+  .digits(1)(steps);
+const px = (h: (typeof history)[number]) => x(new Date(dayOf(h.start)));
+const grid = yGrid(y.ticks(3), y, W, duration);
+const labels: Label[] = [
+  ...grid.labels,
+  ...x.ticks(6).map((d) => ({ x: x(d), y: H, text: String(d.getUTCFullYear()), class: 'xtick' })),
+];
+---
+
+<ChartFrame
+  W={W}
+  H={H}
+  labels={labels}
+  ariaLabel={`${history.length} efforts, best ${duration(best)}`}
+  height="260px"
+  mobileHeight="220px"
+>
+  <path class="grid" d={grid.path} />
+  <path
+    class="dot"
+    d={history
+      .filter((h) => !h.pr)
+      .map((h) => dot(px(h), y(h.time)))
+      .join('')}
+    stroke="var(--indigo-pale)"
+    stroke-width="6"
+  />
+  <path
+    class="draw"
+    pathLength="1"
+    d={prLine}
+    fill="none"
+    stroke="var(--vermilion)"
+    stroke-width="1.8"
+  />
+  <path
+    class="dot"
+    d={history
+      .filter((h) => h.pr)
+      .map((h) => dot(px(h), y(h.time)))
+      .join('')}
+    stroke="var(--vermilion)"
+    stroke-width="9"
+  />
+</ChartFrame>

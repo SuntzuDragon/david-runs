@@ -1,0 +1,129 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shape from '../../components/Shape.astro';
+import { site } from '../../lib/site';
+import { date, num } from '../../lib/format';
+
+const s = site();
+const years = [...new Set(s.all.map((a) => a.start.slice(0, 4)))].reverse();
+const newestFirst = [...s.all].reverse();
+// Filtering is pure CSS (radio + :has), so the page ships no script and the
+// filter still works before anything else has loaded.
+const filterCss = years
+  .map((y) => `.runs-page:has(#f-${y}:checked) .tile:not([data-y="${y}"]) { display: none; }`)
+  .concat(['.runs-page:has(#f-race:checked) .tile:not([data-race]) { display: none; }'])
+  .join('\n');
+---
+
+<Base title="Runs" description="Every run as a shape.">
+  <Fragment slot="head">
+    <style set:html={filterCss} />
+  </Fragment>
+  <div class="wrap runs-page">
+    <header class="page-head">
+      <p class="kicker">{num(s.all.length)} runs</p>
+      <h1>Every run, as a shape</h1>
+      <p class="lede">
+        Loops, out-and-backs and lollipops, drawn without the map: the shape of each route, never
+        where it is. Tap one for its profile and splits.
+      </p>
+    </header>
+
+    <fieldset class="filters">
+      <legend class="visually-hidden">Show runs from</legend>
+      <input type="radio" name="f" id="f-all" checked />
+      <label for="f-all">All</label>
+      <input type="radio" name="f" id="f-race" />
+      <label for="f-race">Races</label>
+      {years.map((y) => (
+        <>
+          <input type="radio" name="f" id={`f-${y}`} />
+          <label for={`f-${y}`}>{y}</label>
+        </>
+      ))}
+    </fieldset>
+
+    <ol class="wall">
+      {newestFirst.map((r) => (
+        <li class="tile" data-y={r.start.slice(0, 4)} data-race={r.race ? '' : undefined}>
+          <a href={`/runs/${r.id}`}>
+            <Shape
+              shape={r.shape}
+              size={56}
+              id={r.id}
+              morph="hover"
+              every={2}
+              strokeWidth={1.6}
+              class={r.race ? 'race' : undefined}
+            />
+            <span class="visually-hidden">
+              {r.name}, {date(r.start)}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>
+
+<style>
+  .filters {
+    border: 0;
+    padding: 0;
+    margin-block: var(--space-m);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .filters input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .filters label {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--paper-edge);
+    border-radius: 999px;
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--sumi-soft);
+    cursor: pointer;
+  }
+  .filters input:checked + label {
+    background: var(--indigo);
+    border-color: var(--indigo);
+    color: var(--paper);
+  }
+  .filters input:focus-visible + label {
+    outline: 2px solid var(--persimmon);
+    outline-offset: 2px;
+  }
+  .wall {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 2px;
+  }
+  .tile a {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    color: var(--indigo-mid);
+    border-radius: var(--radius);
+    transition:
+      background 150ms,
+      color 150ms;
+  }
+  .tile a:hover {
+    background: var(--paper-deep);
+    color: var(--vermilion);
+  }
+  .tile :global(.shape) {
+    width: 80%;
+    height: auto;
+  }
+  .tile :global(.race) {
+    color: var(--persimmon);
+  }
+</style>

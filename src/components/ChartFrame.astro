@@ -1,0 +1,56 @@
+---
+/**
+ * Shared frame for every chart. The problem it solves: a 1000-unit SVG scaled
+ * down to a 340px phone shrinks its text to 4px and its height to a sliver,
+ * and one SVG can't be both a wide desktop chart and a taller phone chart.
+ *
+ * So the marks live in an SVG with preserveAspectRatio="none" that stretches
+ * to whatever box CSS gives it, with vector-effect: non-scaling-stroke so
+ * lines keep their pixel width. Labels are HTML, positioned by percentage, so
+ * they stay real text at a real size. Dots are zero-length round-capped
+ * strokes, which stay round when the SVG stretches (a <circle> would not).
+ */
+import type { Label } from '../lib/chart';
+
+interface Props {
+  W: number;
+  H: number;
+  labels: Label[];
+  ariaLabel: string;
+  /** CSS heights; the phone one is usually taller relative to its width. */
+  height?: string;
+  mobileHeight?: string;
+  class?: string;
+}
+const {
+  W,
+  H,
+  labels,
+  ariaLabel,
+  height = '260px',
+  mobileHeight = '220px',
+  class: cls,
+} = Astro.props;
+const pct = (v: number, of: number) => `${Math.round((v / of) * 10000) / 100}%`;
+---
+
+<figure
+  class:list={['chart-frame', cls]}
+  style={`--h:${height};--hm:${mobileHeight}`}
+  role="img"
+  aria-label={ariaLabel}
+>
+  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+    <slot />
+  </svg>
+  <div class="labels" aria-hidden="true">
+    {labels.map((l) => (
+      <span
+        class:list={['lbl', l.anchor ?? 'start', l.class]}
+        style={`left:${pct(l.x, W)};top:${pct(l.y, H)}`}
+      >
+        {l.text}
+      </span>
+    ))}
+  </div>
+</figure>

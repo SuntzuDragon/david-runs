@@ -1,0 +1,194 @@
+---
+import '../styles/global.css';
+import Seal from '../components/Seal.astro';
+import { loadDataset } from '../lib/data';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title,
+  description = 'Miles, mountains and the long game: a trail runner’s years in numbers.',
+} = Astro.props;
+const data = loadDataset();
+const fullTitle = title ? `${title} · David Runs` : 'David Runs';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+  ['/', 'Home'],
+  ['/trends', 'Trends'],
+  ['/runs', 'Runs'],
+  ['/races', 'Races'],
+  ['/climbs', 'Climbs'],
+] as const;
+const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f4ede0" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/shippori-mincho-b1-latin-800-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/inter-tight-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <slot name="head" />
+  </head>
+  <body>
+    {data.sample && (
+      <div class="ribbon" role="note">
+        Sample data. The real numbers arrive when David connects his Strava on the{' '}
+        <a href="/setup">setup page</a>.
+      </div>
+    )}
+    <header class="site-header wrap">
+      <a class="brand" href="/" aria-label="David Runs, home">
+        <Seal size={34} />
+        <span class="wordmark">David Runs</span>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+          {nav.map(([href, label]) => (
+            <li>
+              <a href={href} aria-current={active(href) ? 'page' : undefined}>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <p>
+          <span class="motto">Get to the mountains!</span>
+          Made for Dad by Ian. Updated{' '}
+          {new Date(data.generatedAt).toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'America/Denver',
+          })}
+          .
+        </p>
+        <a class="powered" href="https://www.strava.com" rel="noopener">
+          <img
+            src="/strava/powered-by-strava.svg"
+            alt="Powered by Strava"
+            width="130"
+            height="13"
+          />
+        </a>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .ribbon {
+    background: var(--sumi);
+    color: var(--paper);
+    font-size: var(--step--1);
+    text-align: center;
+    padding: 0.45rem 1rem;
+  }
+  .ribbon a {
+    color: var(--gold);
+  }
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s) var(--space-m);
+    padding-block: var(--space-m) var(--space-s);
+    view-transition-name: site-header;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    text-decoration: none;
+    color: var(--sumi);
+  }
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-1);
+    letter-spacing: 0.01em;
+  }
+  nav ul {
+    display: flex;
+    gap: 0.15rem;
+    padding: 0;
+    list-style: none;
+    /* On a phone the five links scroll sideways rather than wrapping into a block. */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  nav a {
+    display: block;
+    padding: 0.4rem 0.7rem;
+    border-radius: 999px;
+    color: var(--sumi-soft);
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  nav a:hover {
+    color: var(--sumi);
+    background: var(--paper-deep);
+  }
+  nav a[aria-current='page'] {
+    color: var(--paper);
+    background: var(--indigo);
+  }
+  .site-footer {
+    margin-top: var(--space-xl);
+    border-top: 1px solid var(--paper-edge);
+    background: var(--paper-deep);
+    padding-block: var(--space-l);
+    font-size: var(--step--1);
+    color: var(--sumi-soft);
+  }
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-m);
+    justify-content: space-between;
+    align-items: center;
+  }
+  .motto {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-1);
+    color: var(--sumi);
+    margin-bottom: 0.2rem;
+  }
+  .powered img {
+    height: 13px;
+    width: auto;
+  }
+</style>

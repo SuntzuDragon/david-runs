@@ -1,0 +1,181 @@
+---
+import Base from '../layouts/Base.astro';
+import SegmentChart from '../components/SegmentChart.astro';
+import { site } from '../lib/site';
+import { duration, miles, num } from '../lib/format';
+
+const s = site();
+const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) => y >= s.year - 5);
+---
+
+<Base
+  title="Climbs"
+  description="His home hills, best efforts by year, and the shoes that carried him."
+>
+  <div class="wrap">
+    <header class="page-head">
+      <p class="kicker">Home hills</p>
+      <h1>The climbs he keeps coming back to</h1>
+      <p class="lede">
+        The same hill, run again and again, is the most honest fitness test there is. Every dot is
+        an attempt; the red line is his best time as it fell.
+      </p>
+    </header>
+
+    {s.segments.length === 0 && (
+      <p class="section note">Segment efforts appear once his Strava is connected.</p>
+    )}
+    {s.segments.map((seg) => {
+      const best = seg.history.reduce((a, b) => (b.time < a.time ? b : a));
+      const first = seg.history[0]!;
+      return (
+        <section class="section reveal" id={seg.id}>
+          <div class="section-head">
+            <p class="kicker">{num(seg.n)} efforts</p>
+            <h2>{seg.name}</h2>
+            <p>
+              Best {duration(best.time)} on {best.start.slice(0, 10)}, down from{' '}
+              {duration(first.time)} the first time.
+            </p>
+          </div>
+          <SegmentChart history={seg.history} until={s.now} />
+        </section>
+      );
+    })}
+
+    <section class="section reveal">
+      <div class="section-head">
+        <p class="kicker">Best efforts</p>
+        <h2>Fastest each year</h2>
+        <p>
+          The quickest stretch of each distance found inside any run that year. Red is the all-time
+          best.
+        </p>
+      </div>
+      <div class="table-scroll">
+        <table class="bests">
+          <thead>
+            <tr>
+              <th scope="col">Distance</th>
+              {years.map((y) => (
+                <th scope="col">{y}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {s.bests.map((b) => {
+              const all = [...b.byYear.values()].map((v) => v.time);
+              const pr = Math.min(...all);
+              return (
+                <tr>
+                  <th scope="row">{b.name}</th>
+                  {years.map((y) => {
+                    const v = b.byYear.get(y);
+                    return (
+                      <td class:list={['num', { pr: v?.time === pr }]}>
+                        {v ? <a href={`/runs/${v.id}`}>{duration(v.time)}</a> : '·'}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <p class="kicker">The shoe closet</p>
+        <h2>What carried him</h2>
+      </div>
+      <ul class="shoes">
+        {s.gear.map((g) => (
+          <li class:list={{ retired: g.retired }}>
+            <span class="shoe-name">{g.name}</span>
+            <span class="shoe-bar" style={`--w:${(g.distance / s.gear[0]!.distance) * 100}%`} />
+            <span class="num">{miles(g.distance, 0)} mi</span>
+            {g.retired && <span class="tag">retired</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .bests {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: var(--step--1);
+  }
+  .bests th,
+  .bests td {
+    padding: 0.45rem 0.7rem;
+    border-bottom: 1px solid var(--paper-edge);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .bests th[scope='row'],
+  .bests thead th:first-child {
+    text-align: left;
+  }
+  .bests thead th {
+    color: var(--sumi-soft);
+  }
+  .bests a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .pr {
+    color: var(--vermilion);
+    font-weight: 700;
+  }
+  .shoes {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+  .shoes li {
+    display: grid;
+    grid-template-columns: minmax(9rem, 14rem) 1fr auto auto;
+    gap: 0.8rem;
+    align-items: center;
+  }
+  .shoe-name {
+    font-weight: 600;
+  }
+  .shoe-bar {
+    height: 10px;
+    width: var(--w);
+    background: var(--moss);
+    border-radius: 2px;
+  }
+  .retired .shoe-bar {
+    background: var(--paper-edge);
+  }
+  .retired .shoe-name {
+    color: var(--sumi-soft);
+  }
+  .tag {
+    font-size: var(--step--1);
+    color: var(--sumi-faint);
+  }
+  @media (max-width: 34rem) {
+    .shoes li {
+      grid-template-columns: 1fr auto;
+    }
+    .shoe-bar {
+      grid-column: 1 / -1;
+      order: 3;
+    }
+    .tag {
+      display: none;
+    }
+  }
+</style>

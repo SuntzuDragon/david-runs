@@ -1,0 +1,34 @@
+# Kept deliberately quiet: one grouped pull request per ecosystem, at most once
+# a month, and never a major version (majors are done on purpose, by hand).
+#
+# A release must also be a week old before it is proposed: a freshly
+# published version is where supply-chain attacks land. Security updates
+# ignore the schedule and cooldown and arrive as soon as an advisory does.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  # Bumps the pinned commit SHA and the version comment beside it together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']

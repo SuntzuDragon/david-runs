@@ -1,0 +1,129 @@
+---
+/**
+ * Every year as a cumulative line from Jan 1, so this year races against all
+ * the previous ones. Old years are quiet, the last three a little louder,
+ * this year persimmon and stopping at today.
+ */
+import { line, curveMonotoneX } from 'd3-shape';
+import { scaleLinear } from 'd3-scale';
+import ChartFrame from './ChartFrame.astro';
+import type { YearLine } from '../lib/stats';
+import { dot, yGrid, type Label } from '../lib/chart';
+
+interface Props {
+  years: YearLine[];
+  unit: number;
+  suffix: string;
+  dayOfYear: number;
+  currentYear: number;
+}
+const { years, unit, suffix, dayOfYear, currentYear } = Astro.props;
+const W = 1000;
+const H = 360;
+const max = Math.max(...years.map((y) => y.total / unit), 1);
+const x = scaleLinear([0, 365], [0, W]);
+const y = scaleLinear([0, max * 1.04], [H, 12]).nice();
+const lines = years.map((yr) => {
+  const cur = yr.year === currentYear;
+  const days = (cur ? yr.cum.slice(0, dayOfYear + 1) : yr.cum).map((v) => v / unit);
+  // Weekly points are indistinguishable at this size and a fifth of the bytes.
+  const pts: [number, number][] = days.flatMap((v, i) =>
+    i % 7 === 0 || i === days.length - 1 ? [[i, v] as [number, number]] : [],
+  );
+  return {
+    year: yr.year,
+    cur,
+    recent: yr.year >= currentYear - 3,
+    d: line<[number, number]>()
+      .x(([i]) => x(i))
+      .y(([, v]) => y(v))
+      .curve(curveMonotoneX)
+      .digits(1)(pts),
+    end: days[days.length - 1] ?? 0,
+    endX: x(days.length - 1),
+  };
+});
+const fmt = (v: number) =>
+  v >= 10000 ? `${Math.round(v / 1000)}k` : Math.round(v).toLocaleString('en-US');
+const grid = yGrid(
+  y.ticks(4).filter((t) => t > 0),
+  y,
+  W,
+  fmt,
+);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const cur = lines.find((l) => l.cur);
+/** Push year labels apart so neighbours finishing close together stay legible. */
+function spread(items: { year: number; y: number }[], minGap = 26) {
+  const sorted = [...items].sort((a, b) => a.y - b.y);
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = sorted[i - 1]!;
+    if (sorted[i]!.y - prev.y < minGap) sorted[i]!.y = prev.y + minGap;
+  }
+  return sorted;
+}
+const labels: Label[] = [
+  ...grid.labels,
+  ...MONTHS.filter((_, i) => i % 2 === 0).map((m, i) => ({
+    x: x(i * 61 + 15),
+    y: H,
+    text: m,
+    class: 'xtick',
+  })),
+  ...spread(
+    lines.filter((l) => l.recent && !l.cur).map((l) => ({ year: l.year, y: y(l.end) })),
+  ).map((l) => ({
+    x: W,
+    y: l.y,
+    text: String(l.year),
+    anchor: 'end' as const,
+    class: 'strong',
+  })),
+  ...(cur
+    ? [
+        {
+          x: cur.endX,
+          y: y(cur.end) - 26,
+          text: String(cur.year),
+          anchor: 'middle' as const,
+          class: 'orange',
+        },
+      ]
+    : []),
+];
+---
+
+<ChartFrame
+  W={W}
+  H={H}
+  labels={labels}
+  ariaLabel={`Cumulative ${suffix} by day of year for each year since ${years[0]?.year}. ${currentYear}: ${fmt(cur?.end ?? 0)} so far.`}
+  height="340px"
+  mobileHeight="280px"
+>
+  <path class="grid" d={grid.path} />
+  {lines
+    .filter((l) => !l.cur && !l.recent)
+    .map((l) => (
+      <path d={l.d} fill="none" stroke="var(--indigo-mist)" stroke-width="1.1" />
+    ))}
+  {lines
+    .filter((l) => !l.cur && l.recent)
+    .map((l) => (
+      <path d={l.d} fill="none" stroke="var(--indigo-mid)" stroke-width="1.6" />
+    ))}
+  {cur && (
+    <>
+      <path
+        class="draw"
+        pathLength="1"
+        d={cur.d}
+        fill="none"
+        stroke="var(--persimmon)"
+        stroke-width="3.2"
+        stroke-linecap="round"
+      />
+      <path class="dot" d={dot(cur.endX, y(cur.end))} stroke="var(--persimmon)" stroke-width="10" />
+    </>
+  )}
+</ChartFrame>

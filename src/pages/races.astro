@@ -1,0 +1,124 @@
+---
+import Base from '../layouts/Base.astro';
+import Profile from '../components/Profile.astro';
+import { site } from '../lib/site';
+import { date, duration, feet, miles, num, paceOf } from '../lib/format';
+
+const s = site();
+const ultras = s.races.filter((r) => r.distance > 42195 * 1.02);
+---
+
+<Base title="Races" description="Race days and the longest days out.">
+  <div class="wrap">
+    <header class="page-head">
+      <p class="kicker">
+        {s.races.length} races · {ultras.length} ultras
+      </p>
+      <h1>Race days</h1>
+      <p class="lede">Every bib, drawn as the course he ran. Newest first.</p>
+    </header>
+
+    <ol class="races">
+      {s.races.map((r) => (
+        <li class="race reveal">
+          <a href={`/runs/${r.id}`}>
+            <div class="race-meta">
+              <p class="kicker">{date(r.start)}</p>
+              <h2>{r.name}</h2>
+              <p class="nums num">
+                {miles(r.distance)} mi · {feet(r.gain)} ft · {duration(r.moving)} ·{' '}
+                {paceOf(r.distance, r.moving)}/mi
+              </p>
+            </div>
+            {r.profile && <Profile profile={r.profile} compact />}
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <section class="section">
+      <div class="section-head">
+        <p class="kicker">The long ones</p>
+        <h2>Longest days on his feet</h2>
+      </div>
+      <ol class="longest">
+        {s.longest.map((r, i) => (
+          <li>
+            <span class="rank num">{i + 1}</span>
+            <a href={`/runs/${r.id}`}>{r.name}</a>
+            <span class="num">{miles(r.distance)} mi</span>
+            <span class="num dim">{duration(r.moving)}</span>
+            <span class="num dim">{date(r.start)}</span>
+          </li>
+        ))}
+      </ol>
+      <p class="note">
+        Total race miles: {num(s.races.reduce((a, r) => a + r.distance, 0) / 1609.344)}.
+      </p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .races {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-l);
+    display: grid;
+    gap: var(--space-m);
+  }
+  .race a {
+    display: grid;
+    grid-template-columns: minmax(14rem, 1fr) 2fr;
+    gap: var(--space-m);
+    align-items: end;
+    padding-bottom: var(--space-m);
+    border-bottom: 1px solid var(--paper-edge);
+    color: var(--sumi);
+    text-decoration: none;
+  }
+  .race a:hover h2 {
+    color: var(--vermilion);
+  }
+  .race h2 {
+    font-size: var(--step-2);
+    transition: color 150ms;
+  }
+  .nums {
+    color: var(--sumi-soft);
+    font-size: var(--step--1);
+    margin-top: 0.3rem;
+  }
+  .longest {
+    list-style: none;
+    padding: 0;
+  }
+  .longest li {
+    display: grid;
+    grid-template-columns: 2rem 1fr auto auto auto;
+    gap: 0.4rem 1.2rem;
+    align-items: baseline;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--paper-edge);
+  }
+  .rank {
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--vermilion);
+  }
+  .dim {
+    color: var(--sumi-soft);
+    font-size: var(--step--1);
+  }
+  @media (max-width: 40rem) {
+    .race a {
+      grid-template-columns: 1fr;
+    }
+    .longest li {
+      grid-template-columns: 2rem 1fr auto;
+    }
+    .longest li > :nth-child(n + 4) {
+      display: none;
+    }
+  }
+</style>

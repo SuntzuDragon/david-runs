@@ -1,0 +1,156 @@
+---
+import Base from '../layouts/Base.astro';
+import Ridgeline from '../components/Ridgeline.astro';
+import Stat from '../components/Stat.astro';
+import YearRace from '../components/YearRace.astro';
+import RunCard from '../components/RunCard.astro';
+import { site } from '../lib/site';
+import { feet, hours, miles, num } from '../lib/format';
+import { MI } from '../lib/stats';
+
+const s = site();
+const since = s.first?.start.slice(0, 4);
+const week = s.thisWeek;
+const weekPct = s.typicalWeek.distance > 0 && week ? week.distance / s.typicalWeek.distance : 0;
+const weekLine =
+  !week || week.count === 0
+    ? 'Nothing logged yet this week. The mountains are patient.'
+    : weekPct >= 1.25
+      ? 'A big week, well above his usual.'
+      : weekPct >= 0.85
+        ? 'Right on his usual rhythm.'
+        : 'A lighter week than usual so far.';
+const ytdDelta = s.thisYear.distance - s.lastYearToDate.distance;
+---
+
+<Base>
+  <section class="hero">
+    <div class="hero-text wrap">
+      <p class="kicker">
+        {s.data.athlete.city ?? 'Utah'} · running since {since}
+      </p>
+      <h1>
+        <span class="num">{feet(s.life.gain)}</span> feet up.
+      </h1>
+      <p class="lede">
+        That is <strong class="num">{s.everests.toFixed(1)}</strong> Everests, climbed one Wasatch
+        trail at a time, across <span class="num">{num(s.life.count)}</span> runs and{' '}
+        <span class="num">{miles(s.life.distance, 0)}</span> miles.
+      </p>
+    </div>
+    <Ridgeline runs={s.bigClimbs} />
+  </section>
+
+  <section class="section wrap">
+    <dl class="grid-stats">
+      <Stat label="Miles, all time" value={miles(s.life.distance, 0)} />
+      <Stat label="Hours on his feet" value={hours(s.life.moving)} />
+      <Stat label="Feet per mile" value={num(s.ftPerMile)} note="Road runners sit near 30." />
+      <Stat
+        label="Longest weekly streak"
+        value={num(s.streaks.longest)}
+        unit="weeks"
+        note={`Current: ${s.streaks.current} weeks`}
+      />
+    </dl>
+  </section>
+
+  <section class="section wrap week reveal">
+    <div class="section-head">
+      <p class="kicker">This week</p>
+      <h2>{weekLine}</h2>
+    </div>
+    <dl class="grid-stats">
+      <Stat
+        label="Miles"
+        value={miles(week?.distance ?? 0)}
+        note={`Usual week: ${miles(s.typicalWeek.distance)} mi`}
+      />
+      <Stat
+        label="Climbing"
+        value={feet(week?.gain ?? 0)}
+        unit="ft"
+        note={`Usual week: ${feet(s.typicalWeek.gain)} ft`}
+      />
+      <Stat label="Runs" value={num(week?.count ?? 0)} />
+    </dl>
+  </section>
+
+  <section class="section wrap reveal">
+    <div class="section-head">
+      <p class="kicker">{s.year} so far</p>
+      <h2>
+        <span class="num">{miles(s.thisYear.distance, 0)}</span> miles,{' '}
+        <span class="num">{feet(s.thisYear.gain)}</span> feet
+      </h2>
+      <p>
+        {ytdDelta >= 0
+          ? `${miles(ytdDelta, 0)} miles ahead of where ${s.year - 1} was on this date.`
+          : `${miles(-ytdDelta, 0)} miles behind ${s.year - 1} on this date.`}{' '}
+        Every line is a year; {s.year} is the orange one.
+      </p>
+    </div>
+    <YearRace
+      years={s.yearDistance}
+      unit={MI}
+      suffix="miles"
+      dayOfYear={s.dayOfYear}
+      currentYear={s.year}
+    />
+  </section>
+
+  <section class="section wrap reveal">
+    <div class="section-head">
+      <p class="kicker">Latest</p>
+      <h2>Recent runs</h2>
+    </div>
+    <div class="cards">
+      {s.recent.slice(0, 6).map((r) => (
+        <RunCard run={r} />
+      ))}
+    </div>
+    <p class="more">
+      <a href="/runs">Every run, as a wall of shapes →</a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    padding-top: var(--space-l);
+    overflow: hidden;
+  }
+  .hero-text {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-s);
+  }
+  .hero h1 {
+    font-size: var(--step-4);
+    max-width: 14ch;
+  }
+  .hero .lede {
+    max-width: 34ch;
+  }
+  .lede strong {
+    color: var(--vermilion);
+  }
+  .hero :global(.ridgeline) {
+    margin-top: calc(-1 * var(--space-l));
+  }
+  .week h2 {
+    font-size: var(--step-2);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: var(--space-s);
+  }
+  .more {
+    margin-top: var(--space-m);
+    font-weight: 600;
+  }
+</style>

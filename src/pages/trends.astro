@@ -1,0 +1,172 @@
+---
+import Base from '../layouts/Base.astro';
+import WeeklyChart from '../components/WeeklyChart.astro';
+import TrendChart from '../components/TrendChart.astro';
+import FitnessChart from '../components/FitnessChart.astro';
+import YearRace from '../components/YearRace.astro';
+import Stat from '../components/Stat.astro';
+import { site } from '../lib/site';
+import { pace, num } from '../lib/format';
+import { FT, MI } from '../lib/stats';
+
+const s = site();
+const lastYearWeeks = s.weeks.slice(-52);
+const eff = s.efficiency;
+const effFirst = eff.slice(0, 12);
+const effLast = eff.slice(-12);
+const mean = (xs: { value: number }[]) =>
+  xs.reduce((a, b) => a + b.value, 0) / Math.max(1, xs.length);
+const effGain = effFirst.length && effLast.length ? mean(effLast) / mean(effFirst) - 1 : 0;
+const gapFirst = mean(s.gap.slice(0, 12));
+const gapLast = mean(s.gap.slice(-12));
+const form = s.fitNow?.form ?? 0;
+const formWord =
+  form > 5
+    ? 'fresh'
+    : form < -10
+      ? 'deep in a training block'
+      : form < -3
+        ? 'carrying some fatigue'
+        : 'balanced';
+---
+
+<Base
+  title="Trends"
+  description="How he has changed as a runner: volume, climbing, efficiency and fitness over the years."
+>
+  <div class="wrap">
+    <header class="page-head">
+      <p class="kicker">Trends</p>
+      <h1>The long game</h1>
+      <p class="lede">
+        Strava shows the last few weeks. This page shows the years: whether the same effort buys
+        more trail now than it used to, and how the training actually stacks up.
+      </p>
+    </header>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <p class="kicker">Efficiency</p>
+        <h2>
+          {effGain > 0
+            ? `${Math.round(effGain * 100)}% more ground per heartbeat`
+            : 'Ground per heartbeat'}
+        </h2>
+        <p>
+          Grade-adjusted distance divided by heartbeats, month by month. Pace on a trail lies (a
+          slow mile up Grandeur can be the hardest of the week), so each run is first converted to
+          its flat-ground equivalent using the Minetti energy-cost curve. Higher means fitter.
+        </p>
+      </div>
+      <TrendChart
+        points={eff}
+        format={(v) => `${(v / FT).toFixed(1)} ft`}
+        color="var(--moss)"
+        label="Grade-adjusted feet per heartbeat, by month"
+      />
+      <p class="note">Compares the first and latest 12 months that had heart rate data.</p>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <p class="kicker">Grade-adjusted pace</p>
+        <h2>
+          {pace(gapFirst)} → {pace(gapLast)} per mile
+        </h2>
+        <p>
+          What his everyday runs would be on flat ground. Races and short jogs are left out so the
+          line shows training, not race days. The axis is flipped: up is faster.
+        </p>
+      </div>
+      <TrendChart
+        points={s.gap}
+        format={(v) => pace(v)}
+        invert
+        label="Median grade-adjusted pace per mile, by month"
+      />
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <p class="kicker">Fitness and fatigue</p>
+        <h2>Right now he is {formWord}</h2>
+        <p>
+          The blue hill is fitness, the slow-moving average of six weeks of training. The orange
+          line is fatigue, the last week. When fatigue runs above fitness, form (below) dips red:
+          that is the hole you dig before a race and climb out of with a taper. Load is measured in
+          effort miles, one mile plus a mile for every 500 ft climbed.
+        </p>
+      </div>
+      <FitnessChart points={s.fitYear} />
+      <dl class="grid-stats mini">
+        <Stat label="Fitness" value={num(s.fitNow?.fitness ?? 0)} unit="effort mi/wk" />
+        <Stat label="Fatigue" value={num(s.fitNow?.fatigue ?? 0)} unit="effort mi/wk" />
+        <Stat label="Form" value={`${form > 0 ? '+' : ''}${num(form)}`} />
+      </dl>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <p class="kicker">Last 52 weeks</p>
+        <h2>Miles each week</h2>
+        <p>Bars are weeks; the line is the 12-week average.</p>
+      </div>
+      <WeeklyChart weeks={lastYearWeeks} metric="distance" />
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <h2>Feet climbed each week</h2>
+      </div>
+      <WeeklyChart weeks={lastYearWeeks} metric="gain" />
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <p class="kicker">Every year at once</p>
+        <h2>Climbing, year against year</h2>
+      </div>
+      <YearRace
+        years={s.yearGain}
+        unit={FT}
+        suffix="feet"
+        dayOfYear={s.dayOfYear}
+        currentYear={s.year}
+      />
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <p class="kicker">Terrain</p>
+        <h2>Feet per mile</h2>
+        <p>How mountainous his running is, month by month. Summers in the Wasatch push it up.</p>
+      </div>
+      <TrendChart
+        points={s.vertRatio}
+        format={(v) => `${Math.round(v)}`}
+        color="var(--persimmon)"
+        label="Feet climbed per mile, by month"
+      />
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <p class="kicker">Lifetime</p>
+        <h2>Every week since the first run</h2>
+      </div>
+      <WeeklyChart weeks={s.weeks} metric="distance" height="200px" mobileHeight="160px" />
+      <p class="note">
+        {num(s.weeks.length)} weeks, {num(s.life.distance / MI)} miles.
+      </p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .mini {
+    margin-top: var(--space-m);
+  }
+  .section-head h2 {
+    font-size: var(--step-2);
+  }
+</style>

@@ -1,0 +1,3 @@
+# A family site. Nothing here needs to be in search results.
+User-agent: *
+Disallow: /

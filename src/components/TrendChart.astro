@@ -1,0 +1,75 @@
+---
+/**
+ * A monthly series: faint dots for each month, a smoothed 6-month line for
+ * the story, and the first and latest values labelled.
+ */
+import { line, curveMonotoneX } from 'd3-shape';
+import { scaleLinear, scaleUtc } from 'd3-scale';
+import ChartFrame from './ChartFrame.astro';
+import type { MonthPoint } from '../lib/stats';
+import { rolling } from '../lib/stats';
+import { dot, yGrid, type Label } from '../lib/chart';
+
+interface Props {
+  points: MonthPoint[];
+  format: (v: number) => string;
+  /** Lower is better (pace): flips the axis so "up" always means improving. */
+  invert?: boolean;
+  color?: string;
+  label: string;
+}
+const { points, format, invert = false, color = 'var(--indigo)', label } = Astro.props;
+const W = 1000;
+const H = 300;
+const pad = { t: 24, r: 8 };
+const vals = points.map((p) => p.value);
+const smooth = rolling(vals, 6);
+const lo = Math.min(...vals);
+const hi = Math.max(...vals);
+const x = scaleUtc(
+  [new Date(points[0]?.month ?? 0), new Date(points[points.length - 1]?.month ?? 1)],
+  [0, W - pad.r],
+);
+const y = scaleLinear(invert ? [hi, lo] : [lo, hi], [H, pad.t]).nice();
+const px = (i: number) => x(new Date(points[i]!.month));
+const path = line<number>()
+  .x((_, i) => px(i))
+  .y((v) => y(v))
+  .curve(curveMonotoneX)
+  .digits(1)(smooth);
+const dots = points.map((p, i) => dot(px(i), y(p.value))).join('');
+const grid = yGrid(y.ticks(3), y, W, format);
+const years = x.ticks(Math.min(7, Math.max(2, Math.round(points.length / 14))));
+const last = smooth[smooth.length - 1];
+const labels: Label[] = [
+  ...grid.labels,
+  ...years.map((d) => ({ x: x(d), y: H, text: String(d.getUTCFullYear()), class: 'xtick' })),
+  ...(last != null
+    ? [{ x: W - pad.r, y: y(last) - 30, text: format(last), anchor: 'end' as const, class: 'hot' }]
+    : []),
+];
+---
+
+{points.length < 3 ? (
+  <p class="note">Not enough runs yet to draw this.</p>
+) : (
+  <ChartFrame W={W} H={H} labels={labels} ariaLabel={`${label}. Latest: ${format(last ?? 0)}.`}>
+    <path class="grid" d={grid.path} />
+    <path class="dot" d={dots} stroke={color} stroke-opacity="0.3" stroke-width="5" />
+    <path
+      class="draw"
+      pathLength="1"
+      d={path}
+      fill="none"
+      stroke={color}
+      stroke-width="2.6"
+      stroke-linecap="round"
+    />
+    <path
+      class="dot"
+      d={dot(W - pad.r, y(last ?? 0))}
+      stroke="var(--vermilion)"
+      stroke-width="10"
+    />
+  </ChartFrame>
+)}

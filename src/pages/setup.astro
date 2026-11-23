@@ -1,0 +1,653 @@
+---
+import Base from '../layouts/Base.astro';
+import Seal from '../components/Seal.astro';
+
+/**
+ * The one page Dad has to use. Four steps, each unlocked by the one before,
+ * written for someone who has never seen a developer settings page. All
+ * state comes from /api/setup/status; this page is static.
+ */
+const domain = 'david-runs.imcb.dev';
+---
+
+<Base title="Setup" description="Connect Strava to David Runs.">
+  <div class="wrap setup" data-state="loading">
+    <header class="page-head">
+      <p class="kicker">Setup</p>
+      <h1>Let’s bring in your runs</h1>
+      <p class="lede">
+        About ten minutes, once. After this the site updates itself every time you finish a run.
+      </p>
+    </header>
+
+    <ol class="steps">
+      <li class="step" id="step-unlock">
+        <div class="step-num">
+          <Seal size={36} glyph="山" />
+        </div>
+        <div class="step-body">
+          <h2>Enter your code</h2>
+          <p>Ian gave you a short code. It keeps strangers out of this page.</p>
+          <form id="unlock-form" class="row">
+            <label class="visually-hidden" for="code">
+              Setup code
+            </label>
+            <input
+              id="code"
+              name="code"
+              autocomplete="one-time-code"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Your code"
+              required
+            />
+            <button type="submit">Unlock</button>
+          </form>
+          <p class="msg" data-for="unlock" role="status"></p>
+        </div>
+      </li>
+
+      <li class="step" id="step-app">
+        <div class="step-num">
+          <span class="n">1</span>
+        </div>
+        <div class="step-body">
+          <h2>Make a Strava “API app”</h2>
+          <p>
+            Strava only lets a site read your runs through an app registered on <em>your</em>{' '}
+            account. It sounds technical but it’s one form.
+          </p>
+          <ol class="how">
+            <li>
+              Open{' '}
+              <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">
+                strava.com/settings/api
+              </a>
+              (log in if asked).
+            </li>
+            <li>
+              Fill it in exactly like this:
+              <dl class="fill">
+                <div>
+                  <dt>Application Name</dt>
+                  <dd>
+                    <code>David Runs</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Category</dt>
+                  <dd>
+                    <code>Visualizer</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Club</dt>
+                  <dd>leave empty</dd>
+                </div>
+                <div>
+                  <dt>Website</dt>
+                  <dd>
+                    <code>https://{domain}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Application Description</dt>
+                  <dd>
+                    <code>My running site</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Authorization Callback Domain</dt>
+                  <dd>
+                    <code>{domain}</code>
+                  </dd>
+                </div>
+              </dl>
+            </li>
+            <li>
+              It will ask for an icon: use{' '}
+              <a href="/app-icon.png" download>
+                this one
+              </a>
+              .
+            </li>
+            <li>
+              On the next page, copy the <strong>Client ID</strong> and the{' '}
+              <strong>Client Secret</strong>
+              (press “show” to see it) into the boxes below.
+            </li>
+          </ol>
+          <form id="app-form" class="grid-form">
+            <label>
+              Client ID <input name="clientId" inputmode="numeric" autocomplete="off" required />
+            </label>
+            <label>
+              Client Secret <input name="secret" autocomplete="off" spellcheck="false" required />
+            </label>
+            <button type="submit">Save</button>
+          </form>
+          <p class="msg" data-for="app" role="status"></p>
+        </div>
+      </li>
+
+      <li class="step" id="step-connect">
+        <div class="step-num">
+          <span class="n">2</span>
+        </div>
+        <div class="step-body">
+          <h2>Connect</h2>
+          <p>
+            Strava will ask whether “David Runs” may see your activities. Leave every box ticked,
+            including private activities, then press Authorize.
+          </p>
+          <a class="strava-btn" href="/api/strava/connect">
+            <img
+              src="/strava/connect-with-strava.svg"
+              alt="Connect with Strava"
+              width="237"
+              height="48"
+            />
+          </a>
+          <p class="msg" data-for="connect" role="status"></p>
+        </div>
+      </li>
+
+      <li class="step" id="step-sync">
+        <div class="step-num">
+          <span class="n">3</span>
+        </div>
+        <div class="step-body">
+          <h2>Bringing in your history</h2>
+          <p>
+            Strava lets an app read about a thousand things a day, so years of runs trickle in over
+            a couple of days. Recent runs come first. You can close this page; it keeps going.
+          </p>
+          <dl class="progress">
+            <div>
+              <dt>Runs found</dt>
+              <dd id="p-total">–</dd>
+            </div>
+            <div>
+              <dt>With full detail</dt>
+              <dd id="p-detailed">–</dd>
+            </div>
+            <div>
+              <dt>Oldest so far</dt>
+              <dd id="p-oldest">–</dd>
+            </div>
+            <div>
+              <dt>Last check</dt>
+              <dd id="p-last">–</dd>
+            </div>
+          </dl>
+          <div class="bar" aria-hidden="true">
+            <span id="p-bar"></span>
+          </div>
+          <div class="row">
+            <button type="button" id="sync-now">
+              Check now
+            </button>
+            <button type="button" id="rebuild" class="quiet">
+              Rebuild the site
+            </button>
+          </div>
+          <p class="msg" data-for="sync" role="status"></p>
+        </div>
+      </li>
+
+      <li class="step" id="step-export">
+        <div class="step-num">
+          <span class="n">4</span>
+        </div>
+        <div class="step-body">
+          <h2>Optional: the shortcut for old runs</h2>
+          <p>
+            Instead of waiting two days, Strava can email you a download of everything. It also has
+            the full detail from your watch files, so old runs get their mountain profiles.
+          </p>
+          <ol class="how">
+            <li>
+              On Strava go to{' '}
+              <strong>Settings → My Account → Download or Delete Your Account</strong>, press
+              <strong>Get Started</strong>, then <strong>Request Your Archive</strong>.
+            </li>
+            <li>
+              A while later (sometimes hours) Strava emails a link. Download the zip on a computer.
+            </li>
+            <li>
+              Drop the zip here. It is read on your computer; only the numbers and shapes are sent,
+              never maps.
+            </li>
+          </ol>
+          <label class="drop" id="drop">
+            <input type="file" id="zip" accept=".zip,application/zip" />
+            <span>Choose the Strava zip, or drop it here</span>
+          </label>
+          <div class="bar" aria-hidden="true">
+            <span id="z-bar"></span>
+          </div>
+          <p class="msg" data-for="export" role="status"></p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</Base>
+
+<script>
+  type Status = {
+    app: { clientId: string } | null;
+    connected: boolean;
+    athlete: { name: string } | null;
+    webhook: boolean;
+    backfillDone: boolean;
+    lastSync: { at: number; stoppedFor?: string } | null;
+    counts: {
+      total: number;
+      detailed: number;
+      exported: number;
+      newest: string | null;
+      oldest: string | null;
+    };
+    rebuilds: boolean;
+  };
+
+  const root = document.querySelector<HTMLElement>('.setup')!;
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const say = (step: string, text: string, tone: 'ok' | 'err' | '' = '') => {
+    const el = $(`.msg[data-for="${step}"]`);
+    el.textContent = text;
+    el.dataset.tone = tone;
+  };
+
+  async function api<T>(path: string, init?: RequestInit): Promise<T> {
+    const res = await fetch(path, {
+      ...init,
+      headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+      credentials: 'same-origin',
+    });
+    const body = (await res.json().catch(() => ({}))) as T & { error?: string };
+    if (!res.ok)
+      throw Object.assign(new Error(body.error ?? `Error ${res.status}`), { status: res.status });
+    return body;
+  }
+
+  function show(s: Status | null) {
+    // Each step is open, done or waiting; CSS does the rest.
+    const steps: [string, 'open' | 'done' | 'wait'][] = !s
+      ? [
+          ['unlock', 'open'],
+          ['app', 'wait'],
+          ['connect', 'wait'],
+          ['sync', 'wait'],
+          ['export', 'wait'],
+        ]
+      : [
+          ['unlock', 'done'],
+          ['app', s.app ? 'done' : 'open'],
+          ['connect', s.connected ? 'done' : s.app ? 'open' : 'wait'],
+          [
+            'sync',
+            s.connected
+              ? s.backfillDone && s.counts.detailed >= s.counts.total * 0.98
+                ? 'done'
+                : 'open'
+              : 'wait',
+          ],
+          ['export', s.app ? (s.counts.exported > 0 ? 'done' : 'open') : 'wait'],
+        ];
+    for (const [id, st] of steps) $(`#step-${id}`).dataset.state = st;
+    root.dataset.state = 'ready';
+    if (!s) return;
+    const c = s.counts;
+    $('#p-total').textContent = c.total.toLocaleString();
+    $('#p-detailed').textContent = c.detailed.toLocaleString();
+    $('#p-oldest').textContent = c.oldest ? c.oldest.slice(0, 10) : '–';
+    $('#p-last').textContent = s.lastSync ? new Date(s.lastSync.at).toLocaleString() : 'not yet';
+    $('#p-bar').style.width = `${c.total ? Math.round((c.detailed / c.total) * 100) : 0}%`;
+    if (s.connected && s.athlete) say('connect', `Connected as ${s.athlete.name}.`, 'ok');
+    if (s.app) say('app', `Saved (Client ID ${s.app.clientId}).`, 'ok');
+  }
+
+  async function refresh() {
+    try {
+      show(await api<Status>('/api/setup/status'));
+    } catch (e) {
+      show(null);
+      if ((e as { status?: number }).status !== 401) say('unlock', (e as Error).message, 'err');
+    }
+  }
+
+  const params = new URLSearchParams(location.search);
+  const errors: Record<string, string> = {
+    state: 'That took too long or came from somewhere else. Press Connect again.',
+    denied: 'Strava said no. Press Connect and choose Authorize.',
+    scope:
+      'One of the boxes on Strava’s page was unticked. Press Connect again and leave them all ticked.',
+    exchange: 'Strava didn’t accept the app details. Check the Client ID and Secret in step 1.',
+    app: 'Save the app details in step 1 first.',
+  };
+  if (params.get('error'))
+    say('connect', errors[params.get('error')!] ?? 'Something went wrong.', 'err');
+  if (params.get('connected')) say('connect', 'Connected. Your runs are on their way.', 'ok');
+
+  $('#unlock-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    say('unlock', 'Checking…');
+    try {
+      await api('/api/setup/unlock', {
+        method: 'POST',
+        body: JSON.stringify({ code: $<HTMLInputElement>('#code').value }),
+      });
+      say('unlock', '');
+      await refresh();
+    } catch (err) {
+      say('unlock', (err as Error).message, 'err');
+    }
+  });
+
+  $('#app-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target as HTMLFormElement);
+    try {
+      await api('/api/setup/app', { method: 'POST', body: JSON.stringify(Object.fromEntries(f)) });
+      await refresh();
+    } catch (err) {
+      say('app', (err as Error).message, 'err');
+    }
+  });
+
+  $('#sync-now').addEventListener('click', async () => {
+    say('sync', 'Checking Strava…');
+    try {
+      const r = await api<{ listed: number; detailed: number; stoppedFor: string }>('/api/sync', {
+        method: 'POST',
+      });
+      say(
+        'sync',
+        r.stoppedFor
+          ? `Paused: ${r.stoppedFor}. It carries on by itself.`
+          : `Done: ${r.detailed} runs filled in.`,
+        'ok',
+      );
+      await refresh();
+    } catch (err) {
+      say('sync', (err as Error).message, 'err');
+    }
+  });
+
+  $('#rebuild').addEventListener('click', async () => {
+    try {
+      const r = await api<{ ok: boolean }>('/api/rebuild', { method: 'POST' });
+      say(
+        'sync',
+        r.ok ? 'The site is rebuilding. Give it two minutes.' : 'Couldn’t start a rebuild.',
+        r.ok ? 'ok' : 'err',
+      );
+    } catch (err) {
+      say('sync', (err as Error).message, 'err');
+    }
+  });
+
+  const zip = $<HTMLInputElement>('#zip');
+  const drop = $('#drop');
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    const f = e.dataTransfer?.files[0];
+    if (f) importZip(f);
+  });
+  zip.addEventListener('change', () => zip.files?.[0] && importZip(zip.files[0]));
+
+  function importZip(file: File) {
+    say('export', 'Reading the zip…');
+    const bar = $('#z-bar');
+    const worker = new Worker(new URL('../lib/export-worker.ts', import.meta.url), {
+      type: 'module',
+    });
+    worker.onmessage = async (e) => {
+      const m = e.data;
+      if (m.kind === 'progress') {
+        bar.style.width = `${Math.round((m.read / m.total) * 70)}%`;
+        say(
+          'export',
+          `Reading… ${Math.round(m.read / 1e6)} of ${Math.round(m.total / 1e6)} MB, ${m.tracks} runs so far`,
+        );
+      } else if (m.kind === 'error') {
+        say('export', m.message, 'err');
+        worker.terminate();
+      } else {
+        worker.terminate();
+        const acts = m.activities as unknown[];
+        try {
+          for (let i = 0; i < acts.length; i += 100) {
+            const last = i + 100 >= acts.length;
+            await api('/api/upload', {
+              method: 'POST',
+              body: JSON.stringify({ activities: acts.slice(i, i + 100), last }),
+            });
+            bar.style.width = `${70 + Math.round(((i + 100) / acts.length) * 30)}%`;
+            say('export', `Sending… ${Math.min(i + 100, acts.length)} of ${acts.length}`);
+          }
+          say(
+            'export',
+            `All ${acts.length} activities are in. The site rebuilds in a couple of minutes.`,
+            'ok',
+          );
+          await refresh();
+        } catch (err) {
+          say('export', (err as Error).message, 'err');
+        }
+      }
+    };
+    worker.postMessage(file);
+  }
+
+  refresh();
+  // While history is coming in, keep the numbers moving.
+  setInterval(
+    () =>
+      document.visibilityState === 'visible' &&
+      root.querySelector('#step-sync[data-state="open"]') &&
+      refresh(),
+    30_000,
+  );
+</script>
+
+<style>
+  .steps {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-l);
+    display: grid;
+    gap: var(--space-m);
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    gap: var(--space-m);
+    padding: var(--space-m);
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--paper) 65%, white);
+    transition: opacity 300ms;
+  }
+  .step[data-state='wait'] {
+    opacity: 0.45;
+  }
+  .step[data-state='wait'] .step-body > :not(h2, p:first-of-type) {
+    display: none;
+  }
+  .step[data-state='done'] .step-body > :not(h2, .msg) {
+    display: none;
+  }
+  /* The archive can be re-uploaded any time (a newer one, say), so it never collapses. */
+  #step-export[data-state='done'] .step-body > :not(h2, .msg) {
+    display: revert;
+  }
+  .step[data-state='done'] h2::after {
+    content: ' ✓';
+    color: var(--moss);
+  }
+  .setup[data-state='loading'] .step:not(#step-unlock) {
+    opacity: 0.45;
+  }
+  .n {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid var(--indigo);
+    color: var(--indigo);
+    font-family: var(--font-display);
+    font-weight: 800;
+  }
+  .step-body {
+    display: grid;
+    gap: var(--space-s);
+    min-width: 0;
+  }
+  .step-body h2 {
+    font-size: var(--step-2);
+  }
+  .how {
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .fill {
+    margin-top: 0.5rem;
+    display: grid;
+    gap: 0.25rem;
+  }
+  .fill div {
+    display: grid;
+    grid-template-columns: minmax(10rem, 16rem) 1fr;
+    gap: 0.75rem;
+  }
+  .fill dt {
+    color: var(--sumi-soft);
+  }
+  code {
+    font-size: 0.92em;
+    background: var(--paper-deep);
+    padding: 0.05rem 0.35rem;
+    border-radius: 3px;
+    user-select: all;
+  }
+  input:not([type='file']) {
+    font: inherit;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--radius);
+    background: white;
+    min-width: 0;
+  }
+  button {
+    font-weight: 650;
+    padding: 0.6rem 1.1rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--indigo);
+    color: var(--paper);
+    cursor: pointer;
+  }
+  button.quiet {
+    background: transparent;
+    color: var(--indigo);
+    border: 1px solid var(--indigo-pale);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .grid-form {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 32rem;
+  }
+  .grid-form label {
+    display: grid;
+    gap: 0.25rem;
+    font-weight: 600;
+  }
+  .grid-form button {
+    justify-self: start;
+  }
+  .msg:empty {
+    display: none;
+  }
+  .msg[data-tone='ok'] {
+    color: var(--moss);
+    font-weight: 600;
+  }
+  .msg[data-tone='err'] {
+    color: var(--vermilion);
+    font-weight: 600;
+  }
+  .strava-btn img {
+    height: 48px;
+    width: auto;
+  }
+  .progress {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 0.75rem;
+  }
+  .progress dt {
+    font-size: var(--step--1);
+    color: var(--sumi-soft);
+  }
+  .progress dd {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-1);
+  }
+  .bar {
+    height: 6px;
+    background: var(--paper-deep);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--persimmon);
+    transition: width 400ms var(--ease-out);
+  }
+  .drop {
+    display: grid;
+    place-items: center;
+    padding: var(--space-l) var(--space-m);
+    border: 2px dashed var(--indigo-pale);
+    border-radius: var(--radius);
+    text-align: center;
+    color: var(--sumi-soft);
+    cursor: pointer;
+  }
+  .drop.over {
+    border-color: var(--persimmon);
+    background: var(--paper-deep);
+  }
+  .drop input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+  }
+  @media (max-width: 34rem) {
+    .step {
+      grid-template-columns: 1fr;
+    }
+    .fill div {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+</style>
