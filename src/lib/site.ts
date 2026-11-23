@@ -62,7 +62,8 @@ function compute() {
       seen.add(a.name);
       return true;
     })
-    .slice(0, 15)
+    // Five runs per layer across the wider hero range.
+    .slice(0, 25)
     .reverse();
 
   const fit = fitness(all, now);

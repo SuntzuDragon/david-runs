@@ -14,11 +14,14 @@ interface Props {
   height?: number;
 }
 const { runs, height = 420 } = Astro.props;
-const W = 1600;
+// Wide on purpose (aspect ~5.7). preserveAspectRatio="slice" crops whichever
+// dimension overflows; with a range this wide even a 21:9 monitor only loses
+// the sides, never the sky and sun off the top. Phones see the middle third.
+const W = 2400;
 const H = height;
 const LAYERS = 5;
 const withProfiles = runs.filter((r) => r.profile && r.profile.length > 2);
-// Three runs end to end per layer, so each layer is a range with several
+// Five runs end to end per layer, so each layer is a range with several
 // peaks instead of one smooth out-and-back hill.
 const groups = Array.from({ length: LAYERS }, (_, i) =>
   withProfiles.filter((_, j) => j % LAYERS === i),
@@ -88,7 +91,8 @@ const paths = groups.map((group, i) => {
       </linearGradient>
     ))}
   </defs>
-  <circle class="sun" cx={W * 0.76} cy={H * 0.3} r={H * 0.1} />
+  <!-- Near the middle so it survives the side crop on a phone. -->
+  <circle class="sun" cx={W / 2 + 150} cy={H * 0.2} r={H * 0.1} />
   {paths.map((p, i) => (
     <g class="layer" style={`--i:${i}`}>
       <path d={p.d} fill={`url(#bokashi-${i})`} />
@@ -101,6 +105,9 @@ const paths = groups.map((group, i) => {
   .ridgeline {
     width: 100%;
     height: clamp(240px, 46svh, 460px);
+    /* Past ~5.7:1 (wider than any real monitor) grow taller instead of
+       cropping the top. The 420/2400 matches the viewBox. */
+    min-height: calc(100vw * 420 / 2400);
   }
   .sun {
     fill: var(--persimmon);
