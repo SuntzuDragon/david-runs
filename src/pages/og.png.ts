@@ -1,0 +1,74 @@
+import type { APIRoute } from 'astro';
+import { join } from 'node:path';
+import { Resvg } from '@resvg/resvg-js';
+import { site } from '../lib/site';
+import { ridgeline } from '../lib/ridgeline';
+import { SEAL_PATH, SEAL_TRANSFORM } from '../lib/seal-path';
+import { feet, miles, num } from '../lib/format';
+
+/**
+ * The link-preview card iMessage, Slack and friends show when the URL is
+ * shared. Rendered once at build time, so it always carries the current
+ * totals. 1200x630 is the size every unfurler crops well.
+ *
+ * An SVG can't read the site's CSS custom properties, so the palette is the
+ * tokens from global.css converted to hex.
+ */
+const C: Record<string, string> = {
+  '--paper': '#f6efe3',
+  '--paper-edge': '#dccfbc',
+  '--sumi': '#18202b',
+  '--sumi-soft': '#48505e',
+  '--indigo': '#224271',
+  '--indigo-mid': '#53749d',
+  '--indigo-pale': '#99b1ca',
+  '--indigo-mist': '#c4d3e1',
+  '--persimmon': '#d96533',
+  '--vermilion': '#c43922',
+};
+
+// From the project root: at build time this module runs from a bundled chunk,
+// so a path relative to import.meta.url would point inside dist.
+const font = (f: string) => join(process.cwd(), 'src/og', f);
+
+export const GET: APIRoute = () => {
+  const s = site();
+  const W = 1200;
+  const H = 630;
+  const ridgeH = 300;
+  const layers = ridgeline(s.bigClimbs, W, ridgeH);
+  const since = s.first?.start.slice(0, 4) ?? '';
+  const city = s.data.athlete.city ?? 'Utah';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <rect width="${W}" height="${H}" fill="${C['--paper']}"/>
+  <circle cx="${W * 0.8}" cy="${H - ridgeH + 40}" r="54" fill="${C['--persimmon']}"/>
+  <g transform="translate(0 ${H - ridgeH})">
+    ${layers
+      .map(
+        (l) =>
+          `<path d="${l.d}" fill="${C[l.fill] ?? C['--indigo']}"/><path d="${l.edge}" fill="none" stroke="${C['--paper']}" stroke-opacity="0.35" stroke-width="1.5"/>`,
+      )
+      .join('')}
+  </g>
+  <g transform="translate(72 64) rotate(-3 32 32)">
+    <rect width="64" height="64" rx="7" fill="${C['--vermilion']}"/>
+    <path transform="${SEAL_TRANSFORM}" fill="${C['--paper']}" d="${SEAL_PATH}"/>
+  </g>
+  <text x="156" y="108" font-family="Shippori Mincho B1 ExtraBold" font-weight="800" font-size="40" fill="${C['--sumi']}">David Runs</text>
+  <text x="72" y="196" font-family="Inter Tight" font-weight="600" font-size="22" letter-spacing="3" fill="${C['--sumi-soft']}">${city.toUpperCase()} · RUNNING SINCE ${since}</text>
+  <text x="68" y="290" font-family="Shippori Mincho B1 ExtraBold" font-weight="800" font-size="92" fill="${C['--sumi']}">${feet(s.life.gain)} feet up.</text>
+  <text x="72" y="342" font-family="Inter Tight" font-weight="600" font-size="30" fill="${C['--sumi-soft']}">${s.everests.toFixed(1)} Everests · ${num(s.life.count)} runs · ${miles(s.life.distance, 0)} miles</text>
+</svg>`;
+
+  const png = new Resvg(svg, {
+    font: {
+      fontFiles: [font('shippori-800.ttf'), font('shippori-500.ttf'), font('inter-tight-600.ttf')],
+      loadSystemFonts: false,
+      defaultFontFamily: 'Inter Tight',
+    },
+  })
+    .render()
+    .asPng();
+  return new Response(new Uint8Array(png), { headers: { 'content-type': 'image/png' } });
+};

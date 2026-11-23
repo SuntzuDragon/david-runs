@@ -293,7 +293,9 @@ const domain = 'david-runs.imcb.dev';
                 : 'open'
               : 'wait',
           ],
-          ['export', s.app ? (s.counts.exported > 0 ? 'done' : 'open') : 'wait'],
+          // Independent of the API app: the archive is his own download, so it
+          // can go in first (or alone, with no Strava subscription at all).
+          ['export', s.counts.exported > 0 ? 'done' : 'open'],
         ];
     for (const [id, st] of steps) $(`#step-${id}`).dataset.state = st;
     root.dataset.state = 'ready';

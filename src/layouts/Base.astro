@@ -68,6 +68,16 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
     />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="David Runs: a woodblock mountain range drawn from his runs"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
     <script is:inline>
       // One-shot reveals need JS; without it (or with reduced motion) nothing

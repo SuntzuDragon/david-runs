@@ -12,4 +12,7 @@ export default defineConfig({
   // router; prefetch on hover makes the transition feel instant.
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   devToolbar: { enabled: false },
+  // resvg is a native module used only at build time (og.png); bundling it
+  // would try to inline the .node binary.
+  vite: { ssr: { external: ['@resvg/resvg-js'] } },
 });
