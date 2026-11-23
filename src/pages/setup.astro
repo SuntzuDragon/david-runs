@@ -206,6 +206,32 @@ const domain = 'david-runs.imcb.dev';
           <p class="headline" id="s-headline" role="status">
             Checking…
           </p>
+          <ol class="stages" id="s-stages" hidden aria-label="Rebuild progress">
+            <li>
+              <span class="stage-name">Starting</span>
+              <span class="track">
+                <span></span>
+              </span>
+            </li>
+            <li>
+              <span class="stage-name">Building</span>
+              <span class="track">
+                <span></span>
+              </span>
+            </li>
+            <li>
+              <span class="stage-name">Publishing</span>
+              <span class="track">
+                <span></span>
+              </span>
+            </li>
+            <li>
+              <span class="stage-name">Live</span>
+              <span class="track">
+                <span></span>
+              </span>
+            </li>
+          </ol>
           <dl class="progress">
             <div>
               <dt>On the site now</dt>
@@ -335,6 +361,48 @@ const domain = 'david-runs.imcb.dev';
     return h < 24 ? `${h} hr ago` : new Date(t).toLocaleDateString();
   };
 
+  /**
+   * Four equal steps under the headline, so a rebuild shows how far along it
+   * is and what's left. Shown while a build runs and for a few minutes after;
+   * hidden the rest of the time, when the headline alone says "Up to date".
+   */
+  function showStages(stage: string | undefined, behind: boolean, at: number) {
+    const el = $('#s-stages');
+    const recent = Date.now() - at < 5 * 60_000;
+    // 0 Starting, 1 Building, 2 Publishing, 3 Live; 4 means all done.
+    const current =
+      stage === 'queued'
+        ? 0
+        : stage === 'building'
+          ? 1
+          : stage === 'deploying' || (stage === 'done' && behind)
+            ? 2
+            : stage === 'done'
+              ? 4
+              : stage === 'failed'
+                ? -1
+                : 4;
+    el.hidden = !stage || (!recent && current === 4) || (stage === 'failed' && !behind);
+    if (el.hidden) return;
+    // A failure is shown on the step that was running when it stopped.
+    const failedAt = stage === 'failed' ? (el.dataset.last ? Number(el.dataset.last) : 1) : -1;
+    if (current >= 0) el.dataset.last = String(Math.min(current, 2));
+    el.querySelectorAll('li').forEach((li, i) => {
+      li.dataset.s =
+        failedAt >= 0
+          ? i < failedAt
+            ? 'done'
+            : i === failedAt
+              ? 'failed'
+              : 'todo'
+          : i < current
+            ? 'done'
+            : i === current
+              ? 'active'
+              : 'todo';
+    });
+  }
+
   /** One plain sentence for where things stand, then the supporting numbers. */
   function showStatus(s: Status, build: Build | null) {
     const c = s.counts;
@@ -369,6 +437,7 @@ const domain = 'david-runs.imcb.dev';
     $('#s-headline').textContent = headline;
     $('#s-headline').dataset.tone = tone;
     $('#s-headline').toggleAttribute('data-busy', rebuilding || publishing);
+    showStages(stage, behind, s.build?.at ?? 0);
     const runs = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'run' : 'runs'}`;
     $('#s-live').textContent = build && !build.sample ? runs(build.runs) : 'sample data';
     $('#s-saved').textContent = runs(c.runs);
@@ -634,6 +703,75 @@ const domain = 'david-runs.imcb.dev';
     }
     to {
       background-position: -150% 0;
+    }
+  }
+  .stages {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.4rem;
+    max-width: 40rem;
+  }
+  .stages li {
+    display: grid;
+    gap: 0.3rem;
+    font-size: var(--step--1);
+    color: var(--sumi-faint);
+  }
+  .stages li[data-s='active'],
+  .stages li[data-s='done'] {
+    color: var(--sumi);
+  }
+  .stages li[data-s='done'] .stage-name::after {
+    content: ' ✓';
+    color: var(--moss);
+  }
+  .stages li[data-s='failed'] {
+    color: var(--vermilion);
+  }
+  .stages li[data-s='failed'] .stage-name::after {
+    content: ' ✕';
+  }
+  .track {
+    display: block;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--paper-deep);
+    overflow: hidden;
+  }
+  .track span {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    transition: width 500ms var(--ease-out);
+  }
+  [data-s='done'] .track span {
+    width: 100%;
+    background: var(--moss);
+  }
+  [data-s='failed'] .track span {
+    width: 100%;
+    background: var(--vermilion);
+  }
+  [data-s='active'] .track span {
+    width: 100%;
+    background: var(--indigo);
+  }
+  /* The same slow sweep as the headline, on the step that's running. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-s='active'] .track span {
+      background: linear-gradient(
+          100deg,
+          var(--indigo) 0%,
+          var(--indigo) 35%,
+          var(--indigo-pale) 50%,
+          var(--indigo) 65%,
+          var(--indigo) 100%
+        )
+        0 0 / 250% 100%;
+      animation: shimmer 1.6s linear infinite;
     }
   }
   .shot {
