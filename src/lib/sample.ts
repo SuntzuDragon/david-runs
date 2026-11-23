@@ -196,10 +196,13 @@ function makeSplits(
     const end = Math.min(total, start + MI);
     const seg = profile.filter(([d]) => d >= start && d <= end);
     if (seg.length < 2) continue;
-    const eq = flatEquivalentDistance(seg);
+    // Damped: Minetti's curve makes steep descents nearly free, which turns
+    // into 3-minute miles. Real legs on technical downhill don't do that.
+    const eq = 0.45 * flatEquivalentDistance(seg) + 0.55 * (end - start);
+    const eqAll = 0.45 * eqTotal + 0.55 * total;
     splits.push({
       distance: Math.round(end - start),
-      moving: Math.round((moving * eq) / eqTotal),
+      moving: Math.round((moving * eq) / eqAll),
       elev: Math.round(seg[seg.length - 1]![1] - seg[0]![1]),
       ...(hr ? { hr: Math.round(hr + (eq / (end - start) - 1) * 12) } : {}),
     });
