@@ -91,8 +91,15 @@ width, with and without reduced motion.
 ## Deploying
 
 Cloudflare Workers Builds deploys `main` on every push and whenever the
-deploy hook is called. Build command `pnpm test && pnpm data && pnpm build`,
-deploy command `pnpm exec wrangler deploy`; `EXPORT_TOKEN` is a build
-variable. GitHub Actions only runs the CI checks. D1 migrations are applied by
-hand: `pnpm db:migrate` (with `CLOUDFLARE_API_TOKEN` set). Worker secrets are
-listed in `wrangler.jsonc`.
+Worker calls its deploy hook (new data). The trigger runs, with
+`SKIP_DEPENDENCY_INSTALL=1` so the install is ours and reports as "Building":
+
+- build: `node scripts/report-build.mjs building && pnpm install --frozen-lockfile --prefer-offline && pnpm test && pnpm data && pnpm build`
+- deploy: `node scripts/report-build.mjs deploying && wrangler d1 migrations apply david-runs --remote && wrangler deploy && node scripts/report-build.mjs done`
+
+Each command reports `failed` (and exits 1) on error; the Worker emails Ian.
+`EXPORT_TOKEN` is a secret build variable. GitHub Actions only runs CI.
+
+Keep per-build values (dates, times) off the pages: a value that changes on
+every build changes every HTML file, and wrangler then re-uploads all ~1,100.
+The setup page reads build time from `/build.json` instead.

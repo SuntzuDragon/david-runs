@@ -246,6 +246,10 @@ const domain = 'david-runs.imcb.dev';
               <dt>Last checked Strava</dt>
               <dd id="s-checked">·</dd>
             </div>
+            <div>
+              <dt>Site last rebuilt</dt>
+              <dd id="s-built">·</dd>
+            </div>
           </dl>
           <div class="detail" id="s-detail" hidden>
             <p class="note" id="s-detail-text"></p>
@@ -388,10 +392,11 @@ const domain = 'david-runs.imcb.dev';
     // A failure is shown on the step that was running when it stopped.
     const failedAt = stage === 'failed' ? (el.dataset.last ? Number(el.dataset.last) : 1) : -1;
     if (current >= 0) el.dataset.last = String(Math.min(current, 2));
-    // Typical seconds per step, measured from real builds: Starting covers
-    // Cloudflare's queue, clone and install; Building is quick; Publishing is
-    // the deploy. The active step creeps toward full over that time.
-    const typical = [35, 8, 15];
+    // Typical seconds per step, from real builds: Starting is Cloudflare's
+    // queue and clone, Building is the install (we run it ourselves, see
+    // SKIP_DEPENDENCY_INSTALL) plus the build, Publishing is the deploy. The
+    // active step creeps toward full over that time.
+    const typical = [15, 15, 20];
     const startedAt = at;
     el.querySelectorAll('li').forEach((li, i) => {
       const fill = li.querySelector<HTMLElement>('.track span')!;
@@ -478,6 +483,7 @@ const domain = 'david-runs.imcb.dev';
     $('#s-live').textContent = build && !build.sample ? runs(build.runs) : 'sample data';
     $('#s-saved').textContent = runs(c.runs);
     $('#s-checked').textContent = s.lastSync ? ago(s.lastSync.at) : 'in a moment';
+    $('#s-built').textContent = build ? ago(Date.parse(build.builtAt)) : '·';
     // Best efforts and home-climb times only come from the API, a dozen old
     // runs per 15-minute pass and about 500 a day, so give an honest estimate.
     const missing = c.runs - c.runsDetailed;

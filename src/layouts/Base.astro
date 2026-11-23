@@ -13,12 +13,6 @@ const {
 } = Astro.props;
 const data = loadDataset();
 const fullTitle = title ? `${title} · David Runs` : 'David Runs';
-const updated = new Date(data.generatedAt).toLocaleDateString('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'America/Denver',
-});
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
   ['/', 'Home'],
@@ -120,7 +114,9 @@ const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(
       <div class="wrap footer-inner">
         <p>
           <span class="motto">Get to the mountains!</span>
-          {`Made for Dad by Ian. Updated ${updated}.`}
+          {/* No build date here: it would change every page on every rebuild,
+              forcing all ~1,100 to re-upload. Setup shows when it last rebuilt. */}
+          Made for Dad by Ian.
         </p>
         <a class="powered" href="https://www.strava.com" rel="noopener">
           <img
