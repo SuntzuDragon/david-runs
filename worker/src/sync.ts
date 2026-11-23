@@ -86,8 +86,14 @@ export async function syncStep(env: Env, maxReads = 24) {
     }
 
     // 3. Detail and elevation for runs that don't have them yet: two reads each.
-    // At most six runs of detail per pass, also to stay inside the CPU budget.
-    for (const id of await undetailed(env, Math.min(6, Math.floor((maxReads - reads) / 2)))) {
+    // Detail costs CPU too (two large responses to parse per run), so a pass
+    // that already merged a history page does two, otherwise six. Measured:
+    // a history page is ~5 ms, so this keeps passes near the ~10 ms budget.
+    const detailCap = report.listed >= 30 ? 2 : 6;
+    for (const id of await undetailed(
+      env,
+      Math.min(detailCap, Math.floor((maxReads - reads) / 2)),
+    )) {
       if (!hasBudget(lastBudget, 2)) break;
       report.changed += await detailOne(env, token, id);
       reads += 2;
