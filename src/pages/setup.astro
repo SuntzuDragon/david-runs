@@ -337,9 +337,9 @@ const domain = 'david-runs.imcb.dev';
     else headline = 'New runs are saved. The site rebuilds within 15 minutes.';
     $('#s-headline').textContent = headline;
     $('#s-headline').dataset.tone = !behind && c.total > 0 ? 'ok' : '';
-    $('#s-live').textContent =
-      build && !build.sample ? `${build.runs.toLocaleString()} runs` : 'sample data';
-    $('#s-saved').textContent = `${c.runs.toLocaleString()} runs`;
+    const runs = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'run' : 'runs'}`;
+    $('#s-live').textContent = build && !build.sample ? runs(build.runs) : 'sample data';
+    $('#s-saved').textContent = runs(c.runs);
     $('#s-checked').textContent = s.lastSync ? ago(s.lastSync.at) : 'not yet';
     // Best efforts and home-climb times only come from the API, one old run
     // at a time, so say so while that is still going.

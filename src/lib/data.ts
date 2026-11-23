@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Dataset } from './model';
 import { sampleDataset } from './sample';
 
@@ -11,7 +12,10 @@ let cached: Dataset | undefined;
 
 export function loadDataset(): Dataset {
   if (cached) return cached;
-  const path = new URL('../../data/activities.json', import.meta.url);
+  // From the project root, not import.meta.url: at build time this module runs
+  // from a bundled chunk inside dist, so a relative URL misses the file and
+  // the build silently falls back to the sample.
+  const path = join(process.cwd(), 'data/activities.json');
   if (existsSync(path)) {
     const d = JSON.parse(readFileSync(path, 'utf8')) as Dataset;
     if (d.activities.length > 0) {
