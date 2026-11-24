@@ -5,6 +5,7 @@ import TrendChart from '../components/TrendChart.astro';
 import FitnessChart from '../components/FitnessChart.astro';
 import YearRace from '../components/YearRace.astro';
 import Stat from '../components/Stat.astro';
+import Explain from '../components/Explain.astro';
 import { site } from '../lib/site';
 import { isEmpty } from '../lib/data';
 import { pace, num } from '../lib/format';
@@ -77,6 +78,17 @@ const formWord =
         label="Grade-adjusted feet per heartbeat, by month"
       />
       {effGain > 0 && <p class="note">First 12 months with heart rate against the latest 12.</p>}
+      <Explain>
+        <p>
+          For each run of 5 km or more with heart rate, the grade-adjusted distance (explained under
+          the next chart) is divided by the heartbeats it took: average heart rate times minutes
+          moving. Races are left out.
+        </p>
+        <p>
+          Each dot is the middle run of a month, for months with at least three runs. The line
+          averages the last six months. If it rises, the same heart work is carrying you further.
+        </p>
+      </Explain>
     </section>
 
     <section class="section reveal">
@@ -102,6 +114,18 @@ const formWord =
         tickUnit={60}
         label="Median grade-adjusted pace per mile, by month"
       />
+      <Explain>
+        <p>
+          Climbing costs more than flat running, and gentle downhill costs a little less. Each run’s
+          elevation profile is split by grade, and every stretch counts as the flat distance that
+          takes the same energy, from a lab study of the energy cost of running on slopes (Minetti,
+          2002). That flat distance over your moving time is the grade-adjusted pace.
+        </p>
+        <p>
+          Each dot is the middle run of a month, for runs of 5 km or more. The line averages the
+          last six months, and it breaks where months have too few runs to say anything.
+        </p>
+      </Explain>
     </section>
 
     <section class="section reveal">
@@ -117,10 +141,25 @@ const formWord =
       </div>
       <FitnessChart points={s.fitYear} />
       <dl class="grid-stats mini">
-        <Stat label="Fitness" value={num(s.fitNow?.fitness ?? 0)} unit="effort mi/wk" />
-        <Stat label="Fatigue" value={num(s.fitNow?.fatigue ?? 0)} unit="effort mi/wk" />
-        <Stat label="Form" value={`${form > 0 ? '+' : ''}${num(form)}`} />
+        <Stat label="Fitness" value={(s.fitNow?.fitness ?? 0).toFixed(1)} unit="effort mi/wk" />
+        <Stat label="Fatigue" value={(s.fitNow?.fatigue ?? 0).toFixed(1)} unit="effort mi/wk" />
+        <Stat label="Form" value={`${form > 0 ? '+' : ''}${form.toFixed(1)}`} />
       </dl>
+      <Explain q="How is “fatigue” decided?">
+        <p>
+          Every run scores effort miles: its miles, plus one more for each 500 ft climbed. Fitness
+          is an average of the last six weeks of that, weighted toward recent days. Fatigue is the
+          same over the last week. Both read as effort miles per week.
+        </p>
+        <p>
+          Form is fitness minus fatigue. Above 5 reads as fresh. Down to −3 is balanced. Below −3 is
+          carrying some fatigue, and below −10 is deep in a training block.
+        </p>
+        <p>
+          It’s the fitness and fatigue model coaches and training apps use. The cutoffs are rules of
+          thumb, not tuned to you, so if the words don’t match how your legs feel, trust your legs.
+        </p>
+      </Explain>
     </section>
 
     <section class="section reveal">
@@ -137,6 +176,12 @@ const formWord =
         <h2>Feet climbed each week</h2>
       </div>
       <WeeklyChart weeks={lastYearWeeks} metric="gain" avg={avgOf('gain', FT)} />
+      <Explain>
+        <p>
+          Weeks run Monday to Sunday. The orange bar is this week so far. The line is the average of
+          the 12 weeks up to each bar.
+        </p>
+      </Explain>
     </section>
 
     <section class="section reveal">
@@ -151,6 +196,12 @@ const formWord =
         dayOfYear={s.dayOfYear}
         currentYear={s.year}
       />
+      <Explain>
+        <p>
+          Feet climbed from January 1, one line per year, so every year is compared on the same
+          date.
+        </p>
+      </Explain>
     </section>
 
     <section class="section reveal">
@@ -165,6 +216,12 @@ const formWord =
         color="var(--persimmon)"
         label="Feet climbed per mile, by month"
       />
+      <Explain>
+        <p>
+          A month’s feet climbed divided by its miles, for months with at least three runs. Each dot
+          is a month and the line averages the last six.
+        </p>
+      </Explain>
     </section>
 
     <section class="section reveal">

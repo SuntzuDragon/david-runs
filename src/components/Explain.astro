@@ -1,0 +1,87 @@
+---
+/**
+ * "How is this worked out?" under a number or chart: a native disclosure, so
+ * it opens with a tap on his iPhone (there is no hover on a phone, which rules
+ * out tooltips), needs no script, and a screen reader announces it as a
+ * button. Closed by default so the page stays a page of numbers.
+ */
+interface Props {
+  /** The question as he would ask it. */
+  q?: string;
+}
+const { q = 'How is this worked out?' } = Astro.props;
+---
+
+<details class="explain">
+  <summary>
+    <span class="mark" aria-hidden="true">
+      ?
+    </span>
+    {q}
+  </summary>
+  <div class="answer">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .explain {
+    margin-top: var(--space-s);
+    font-size: var(--step--1);
+    color: var(--sumi-soft);
+    max-width: 62ch;
+  }
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 600;
+    color: var(--indigo);
+    /* A comfortable tap target without looking like a button. */
+    padding-block: 0.35rem;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .mark {
+    display: inline-grid;
+    place-items: center;
+    width: 1.25em;
+    height: 1.25em;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    font-size: 0.85em;
+    line-height: 1;
+  }
+  .explain[open] .mark {
+    background: var(--indigo);
+    color: var(--paper);
+    border-color: var(--indigo);
+  }
+  @media (hover: hover) {
+    summary:hover {
+      color: var(--vermilion);
+    }
+  }
+  .answer {
+    display: grid;
+    gap: 0.5em;
+    padding: 0.4rem 0 0.2rem 1.7em;
+  }
+  .answer :global(p) {
+    margin: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .explain[open] .answer {
+      animation: explain-in 200ms var(--ease-out) both;
+    }
+  }
+  @keyframes explain-in {
+    from {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+</style>

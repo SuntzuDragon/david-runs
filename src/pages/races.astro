@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Profile from '../components/Profile.astro';
+import Explain from '../components/Explain.astro';
 import { site } from '../lib/site';
 import { isEmpty } from '../lib/data';
 import { date, duration, feet, miles, num, paceOf } from '../lib/format';
@@ -66,6 +67,12 @@ const count = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? o
           Total race miles: {num(s.races.reduce((a, r) => a + r.distance, 0) / 1609.344)}.
         </p>
       )}
+      <Explain q="What counts as a race?">
+        <p>
+          A run tagged as a race on Strava. An ultra is any race longer than a marathon. The longest
+          days list is every run, raced or not, by distance, with moving time.
+        </p>
+      </Explain>
     </section>
   </div>
 </Base>

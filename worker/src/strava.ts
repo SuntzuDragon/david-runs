@@ -214,7 +214,8 @@ export function fromSummary(a: SummaryActivity): Incoming {
     ...(a.max_heartrate ? { maxHr: Math.round(a.max_heartrate) } : {}),
     race: a.workout_type === 1,
     ...(a.gear_id ? { gearId: a.gear_id } : {}),
-    ...(a.kudos_count != null ? { kudos: a.kudos_count } : {}),
+    // Kudos aren't kept: no page shows them, and a count that ticks up after a
+    // run would make every 15-minute pass look like a change worth a rebuild.
     ...(poly ? { _poly: poly } : {}),
   };
 }

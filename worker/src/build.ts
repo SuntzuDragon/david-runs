@@ -22,13 +22,18 @@ export interface BuildState {
   alerted?: boolean;
 }
 
-/** A build that has said nothing for this long is treated as failed. */
+/**
+ * A build that has said nothing for this long is treated as failed. Queued
+ * gets longer: on the free plan an account runs one build at a time, so it
+ * can wait behind another project's build without anything being wrong.
+ */
 const SILENT_MS = 10 * 60_000;
+const QUEUED_MS = 30 * 60_000;
 
 export async function getBuild(env: Env): Promise<BuildState | null> {
   const b = await getKv<BuildState>(env, 'build');
   if (b && (b.stage === 'queued' || b.stage === 'building' || b.stage === 'deploying')) {
-    if (Date.now() - b.at > SILENT_MS) {
+    if (Date.now() - b.at > (b.stage === 'queued' ? QUEUED_MS : SILENT_MS)) {
       const failed: BuildState = { ...b, stage: 'failed', step: `went silent while ${b.stage}` };
       await putKv(env, 'build', failed);
       return failed;
@@ -40,9 +45,9 @@ export async function getBuild(env: Env): Promise<BuildState | null> {
 export async function setStage(env: Env, stage: Stage, extra: Partial<BuildState> = {}) {
   const prev = await getKv<BuildState>(env, 'build');
   const next: BuildState = { ...extra, stage, at: Date.now() };
-  // A new build clears the old failure's alert flag; a repeated report of
-  // the same failure keeps it, so the email goes out once per failure.
-  if (stage === 'failed' && prev?.stage === 'failed') next.alerted = prev.alerted;
+  // One email per breakage, not per retry: the alert flag survives retries
+  // and only a build that finishes clears it.
+  if (stage !== 'done' && prev?.alerted) next.alerted = true;
   await putKv(env, 'build', next);
   return next;
 }

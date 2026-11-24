@@ -343,12 +343,14 @@ async function catchUp(env: Env) {
   const b = await getBuild(env);
   if (b && (b.stage === 'queued' || b.stage === 'building' || b.stage === 'deploying')) return;
   const [c, live] = await Promise.all([counts(env), liveDataAt(env)]);
+  // After a failed build, wait two hours between tries on every path, so a
+  // broken build can't retry (and re-alert) every hour all day.
+  const gap = b?.stage === 'failed' ? 2 * 3600_000 : 3600_000;
   if (c.lastChange && c.lastChange > live) await requestRebuild(env, 'catch up', 2 * 3600_000);
   // "This week", streaks and "so far this year" are as of the build's day. On
   // days with no new runs nothing else rebuilds, so the home page would keep
   // last week's numbers under "This week". Rebuild once each new Utah day.
-  else if (live && utahDay(live) !== utahDay(Date.now()))
-    await requestRebuild(env, 'new day', 3600_000);
+  else if (live && utahDay(live) !== utahDay(Date.now())) await requestRebuild(env, 'new day', gap);
 }
 
 const utahDay = (ms: number) =>

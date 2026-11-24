@@ -144,6 +144,8 @@ export async function accessToken(env: Env): Promise<string | null> {
  * backfill on old runs is batched to one rebuild per `minGapMs` instead, and
  * the cron fires whatever is owed.
  */
+const MAX_BUILDS_PER_DAY = 30;
+
 export async function requestRebuild(env: Env, why: string, minGapMs = 0) {
   if (!env.DEPLOY_HOOK_URL) return false;
   const urgent = minGapMs === 0;
@@ -154,7 +156,20 @@ export async function requestRebuild(env: Env, why: string, minGapMs = 0) {
     if (owed !== 'urgent') await putKv(env, 'rebuild_pending', 'batch');
     return false;
   }
+  // A ceiling on builds per Utah day, far above normal (5 or so) and far below
+  // what would eat the free plan's 3,000 build minutes if a change-detection
+  // bug ever made every 15-minute pass look like news. Past it, the rebuild is
+  // owed and goes out tomorrow.
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver' }).format(new Date());
+  const today = (await getKv<{ day: string; n: number }>(env, 'dispatches')) ?? { day, n: 0 };
+  const n = today.day === day ? today.n : 0;
+  if (n >= MAX_BUILDS_PER_DAY) {
+    await putKv(env, 'rebuild_pending', urgent ? 'urgent' : 'batch');
+    console.warn(`rebuild (${why}) held: ${n} builds today`);
+    return false;
+  }
   const res = await fetch(env.DEPLOY_HOOK_URL, { method: 'POST' });
+  if (res.ok) await putKv(env, 'dispatches', { day, n: n + 1 });
   if (res.ok) await setStage(env, 'queued', { why });
   if (res.ok) {
     await putKv(env, 'last_dispatch', Date.now());

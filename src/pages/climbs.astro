@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import SegmentChart from '../components/SegmentChart.astro';
+import Explain from '../components/Explain.astro';
 import { site } from '../lib/site';
 import { isEmpty } from '../lib/data';
 import { date, duration, miles, num } from '../lib/format';
@@ -24,6 +25,16 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
         Run the same hill enough times and it turns into an honest fitness test. Each dot is an
         attempt. The red line is your best time, falling.
       </p>
+      <Explain q="Which climbs show up here?">
+        <p>
+          Strava segments that average at least a 3% grade and that you’ve run on at least five
+          different days. The ten you’ve run most make the page.
+        </p>
+        <p>
+          Times are Strava’s elapsed time for the segment, so a stop on the way up counts. A red dot
+          is a new best at the time.
+        </p>
+      </Explain>
     </header>
 
     {s.segments.length === 0 && (
@@ -92,6 +103,12 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
           </tbody>
         </table>
       </div>
+      <Explain>
+        <p>
+          Strava looks inside every run for your fastest stretch of each distance, by moving time.
+          Each cell is the fastest of that year, and links to the run it came from.
+        </p>
+      </Explain>
     </section>
 
     <section class="section reveal">
@@ -109,6 +126,12 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
           </li>
         ))}
       </ul>
+      <Explain q="Where do the shoe miles come from?">
+        <p>
+          These are Strava’s totals for each shoe, which count every activity logged in it, hikes
+          and walks included.
+        </p>
+      </Explain>
     </section>
   </div>
 </Base>

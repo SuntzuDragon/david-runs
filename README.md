@@ -30,6 +30,13 @@ Strava ──webhook / cron──▶ Worker ──▶ D1 (runs, encrypted tokens
   can tell a loop from an out-and-back; you can't find the house.
 - **Free.** Cloudflare Workers Free, D1 Free and Workers Builds (no card on
   file); GitHub Actions on a private repo runs the CI checks only.
+- **Rebuild on change, on purpose.** Rendering in the Worker would blow the
+  10 ms CPU limit (the charts read the whole history), and rendering in the
+  browser would make the iPhone do that work. Builds are capped at 30 a Utah
+  day, and a broken build retries every two hours with one alert email. If
+  Workers Builds ever stops being free, the same commands run from a GitHub
+  Actions `repository_dispatch` workflow, with the Worker POSTing to GitHub
+  instead of the deploy hook.
 
 ## Things that were not obvious
 

@@ -95,8 +95,8 @@ export function median(xs: number[]): number {
 /**
  * Grade-adjusted speed in m/s: flat-equivalent distance over moving time.
  * Null without a usable profile. The profile is resampled to ~96 points,
- * which smooths short steep pitches, so absolute GAP reads slightly slow;
- * every run is smoothed the same way, so the trend is still honest.
+ * which smooths short steep pitches; the climb is scaled back up to the
+ * recorded gain to make up for it.
  */
 export function gapSpeed(a: Activity): number | null {
   if (!a.profile || a.profile.length < 2 || a.moving <= 0 || a.distance <= 0) return null;
@@ -105,7 +105,16 @@ export function gapSpeed(a: Activity): number | null {
   // (a watch left running, GPS drift): use its grade mix, at the run's length.
   const trackLength = a.profile[a.profile.length - 1]![0];
   if (eq <= 0 || trackLength <= 0) return null;
-  return ((eq / trackLength) * a.distance) / a.moving;
+  // The stored profile is ~96 points, so on a long run each point spans half
+  // a mile and short steep pitches average out: a 37 mile day kept only 76% of
+  // its climb. Scale the hill part back up to the climb Strava recorded (never
+  // down: smoothing only ever loses climb).
+  let climbed = 0;
+  for (let i = 1; i < a.profile.length; i++)
+    climbed += Math.max(0, a.profile[i]![1] - a.profile[i - 1]![1]);
+  const k = climbed > 0 && a.gain > climbed ? Math.min(2, a.gain / climbed) : 1;
+  const adjusted = trackLength + (eq - trackLength) * k;
+  return ((adjusted / trackLength) * a.distance) / a.moving;
 }
 
 export interface MonthPoint {

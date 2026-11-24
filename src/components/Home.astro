@@ -4,6 +4,7 @@ import Ridgeline from '../components/Ridgeline.astro';
 import Stat from '../components/Stat.astro';
 import YearRace from '../components/YearRace.astro';
 import RunCard from '../components/RunCard.astro';
+import Explain from '../components/Explain.astro';
 import { site } from '../lib/site';
 import { feet, hours, miles, num } from '../lib/format';
 import { MI } from '../lib/stats';
@@ -58,6 +59,21 @@ const ytdDelta = s.thisYear.distance - s.lastYearToDate.distance;
         note={`Current: ${s.streaks.current} ${s.streaks.current === 1 ? 'week' : 'weeks'}`}
       />
     </dl>
+    <Explain q="Where do these numbers come from?">
+      <p>
+        Every activity on Strava marked Run or Trail Run, back to your first in {since}. Hikes,
+        walks and rides aren’t counted.
+      </p>
+      <p>
+        Feet up is the climbing Strava recorded for each run, added up. One Everest is 29,032 ft,
+        sea level to the summit.
+      </p>
+      <p>Hours on your feet is moving time, so a long stop on top doesn’t count.</p>
+      <p>
+        A weekly streak is weeks in a row, Monday to Sunday, with at least one run. This week can’t
+        break it until it’s over.
+      </p>
+    </Explain>
   </section>
 
   <section class="section wrap week reveal">
@@ -79,6 +95,16 @@ const ytdDelta = s.thisYear.distance - s.lastYearToDate.distance;
       />
       <Stat label="Runs" value={num(week?.count ?? 0)} />
     </dl>
+    <Explain q="What counts as a usual week?">
+      <p>
+        The middle of your last 12 weeks: half were bigger and half smaller. A middle value isn’t
+        thrown off by one race week or one week off.
+      </p>
+      <p>
+        The headline weighs this week so far against the same share of a usual week, so a big Monday
+        reads as ahead, not light.
+      </p>
+    </Explain>
   </section>
 
   <section class="section wrap reveal">
@@ -102,6 +128,12 @@ const ytdDelta = s.thisYear.distance - s.lastYearToDate.distance;
       dayOfYear={s.dayOfYear}
       currentYear={s.year}
     />
+    <Explain>
+      <p>
+        Your miles from January 1, one line per year, so every year is compared on the same date.
+        Steeper means more running in that stretch of the year.
+      </p>
+    </Explain>
   </section>
 
   <section class="section wrap reveal">

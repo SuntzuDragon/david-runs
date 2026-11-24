@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Shape from '../../components/Shape.astro';
 import Profile from '../../components/Profile.astro';
 import Stat from '../../components/Stat.astro';
+import Explain from '../../components/Explain.astro';
 import { site } from '../../lib/site';
 import { isEmpty } from '../../lib/data';
 import type { Activity } from '../../lib/model';
@@ -107,6 +108,23 @@ const rank =
         />
       )}
     </dl>
+    {showPace && gap && (
+      <Explain q="What’s grade-adjusted pace?">
+        <p>
+          Your pace if this run had been on flat ground. Each stretch of the elevation profile
+          counts as the flat distance that takes the same energy, from a lab study of running on
+          slopes (Minetti, 2002). Climbing counts as harder than flat and gentle downhill as easier,
+          so a run that drops more than it climbs, like a point to point traverse, can land close to
+          your real pace.
+        </p>
+        {same.length > 2 && (
+          <p>
+            The rank above compares your moving pace on every run with this same name, fastest
+            first.
+          </p>
+        )}
+      </Explain>
+    )}
 
     {run.profile && run.profile.length > 1 && (
       <section class="section">
@@ -149,6 +167,12 @@ const rank =
           </tbody>
         </table>
         <p class="note">Longer bars are slower miles.</p>
+        <Explain>
+          <p>
+            Strava’s mile splits, by moving time. Elev is how much higher or lower you finished that
+            mile than you started it. The orange bar is the mile with the most climbing.
+          </p>
+        </Explain>
       </section>
     )}
 
@@ -182,6 +206,20 @@ const rank =
             </dl>
           </div>
         )}
+        <Explain>
+          {run.bests && run.bests.length > 0 && (
+            <p>
+              Best efforts are Strava’s fastest stretch of each distance inside this run, by moving
+              time.
+            </p>
+          )}
+          {climbs.length > 0 && (
+            <p>
+              Home climbs are the Strava segments from the climbs page this run went over, with your
+              elapsed time on each, stops included.
+            </p>
+          )}
+        </Explain>
       </section>
     )}
 
@@ -266,6 +304,9 @@ const rank =
   }
   .steep .bar {
     background: var(--persimmon);
+  }
+  .efforts :global(.explain) {
+    grid-column: 1 / -1;
   }
   .efforts {
     display: grid;
