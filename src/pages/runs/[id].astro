@@ -26,6 +26,13 @@ interface Props {
 const { run, prev, next } = Astro.props;
 const s = site();
 const gap = gapSpeed(run);
+// Only the climbs the climbs page charts: every other segment Strava returns
+// would be a link to nowhere, and street-level names say where home is.
+const climbIds = new Set(s.segments.map((g) => g.id));
+const climbs = (run.segments ?? []).filter(
+  (g, i, all) =>
+    climbIds.has(g.segmentId) && all.findIndex((h) => h.segmentId === g.segmentId) === i,
+);
 const splits = run.splits ?? [];
 const maxSplit = Math.max(...splits.map((x) => x.moving / (x.distance / MI)), 1);
 const minSplit = Math.min(...splits.map((x) => x.moving / (x.distance / MI)));
@@ -33,8 +40,13 @@ const steepest = splits.reduce<(typeof splits)[number] | undefined>(
   (a, b) => (!a || b.elev > a.elev ? b : a),
   undefined,
 );
-// How this run sits against everything else with the same name.
-const same = s.all.filter((a) => a.name === run.name);
+// How this run sits against everything else with the same name. Strava's
+// automatic names ("Morning Run") are different routes, so a rank means nothing.
+const autoName = /^(Morning|Lunch|Afternoon|Evening|Night) (Trail )?Run$/.test(run.name);
+const same = autoName ? [] : s.all.filter((a) => a.name === run.name);
+// A recording glitch (276 m in 28 s) has no pace worth printing.
+const secPerMi = run.distance > 0 ? run.moving / (run.distance / MI) : 0;
+const showPace = run.distance >= 800 && secPerMi >= 240;
 const rank =
   [...same]
     .sort((a, b) => a.moving / a.distance - b.moving / b.distance)
@@ -78,12 +90,14 @@ const rank =
       <Stat label="Distance" value={miles(run.distance)} unit="mi" />
       <Stat label="Climbing" value={feet(run.gain)} unit="ft" />
       <Stat label="Moving time" value={duration(run.moving)} />
-      <Stat
-        label="Pace"
-        value={paceOf(run.distance, run.moving)}
-        unit="/mi"
-        note={gap ? `Grade-adjusted ${pace(MI / gap)}/mi` : undefined}
-      />
+      {showPace && (
+        <Stat
+          label="Pace"
+          value={paceOf(run.distance, run.moving)}
+          unit="/mi"
+          note={gap ? `Grade-adjusted ${pace(MI / gap)}/mi` : undefined}
+        />
+      )}
       {run.hr && (
         <Stat
           label="Heart rate"
@@ -127,10 +141,7 @@ const rank =
                   <td class="bar-col">
                     <span class="bar" style={`--w:${w}%`} />
                   </td>
-                  <td class="num">
-                    {sp.elev > 0 ? '+' : ''}
-                    {Math.round(sp.elev / FT)} ft
-                  </td>
+                  <td class="num">{`${sp.elev > 0 ? '+' : ''}${Math.round(sp.elev / FT)} ft`}</td>
                   {run.hr && <td class="num">{sp.hr ?? ''}</td>}
                 </tr>
               );
@@ -141,7 +152,7 @@ const rank =
       </section>
     )}
 
-    {((run.bests?.length ?? 0) > 0 || (run.segments?.length ?? 0) > 0) && (
+    {((run.bests?.length ?? 0) > 0 || climbs.length > 0) && (
       <section class="section efforts">
         {run.bests && run.bests.length > 0 && (
           <div>
@@ -156,11 +167,11 @@ const rank =
             </dl>
           </div>
         )}
-        {run.segments && run.segments.length > 0 && (
+        {climbs.length > 0 && (
           <div>
             <h2 class="h3">Home climbs</h2>
             <dl class="kv">
-              {run.segments.map((g) => (
+              {climbs.map((g) => (
                 <div>
                   <dt>
                     <a href={`/climbs#${g.segmentId}`}>{g.name}</a>

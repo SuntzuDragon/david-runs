@@ -151,7 +151,10 @@ interface DetailedActivity extends SummaryActivity {
     average_heartrate?: number;
   }[];
   best_efforts?: { name: string; moving_time: number; elapsed_time: number }[];
-  segment_efforts?: { segment: { id: number; name: string }; elapsed_time: number }[];
+  segment_efforts?: {
+    segment: { id: number; name: string; average_grade?: number };
+    elapsed_time: number;
+  }[];
 }
 
 /**
@@ -232,6 +235,7 @@ export function fromDetail(a: DetailedActivity, profile?: [number, number][]): I
     segmentId: String(s.segment.id),
     name: s.segment.name,
     time: s.elapsed_time,
+    ...(s.segment.average_grade != null ? { grade: s.segment.average_grade } : {}),
   }));
   return {
     ...base,

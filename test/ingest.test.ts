@@ -95,6 +95,12 @@ describe('merge', () => {
     expect(m.profile).toHaveLength(2);
     expect(m.segments).toHaveLength(1);
   });
+  it('lets the API clear a race or trail tag it set before', () => {
+    const was = { ...base, sport: 'TrailRun' as const, race: true };
+    const m = mergeActivity(was, { ...base, sport: 'Run', race: false }, 'api');
+    expect(m.sport).toBe('Run');
+    expect(m.race).toBe(false);
+  });
 });
 
 describe('track files', () => {

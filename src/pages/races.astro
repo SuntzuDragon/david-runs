@@ -10,16 +10,22 @@ import { date, duration, feet, miles, num, paceOf } from '../lib/format';
 if (isEmpty()) return Astro.redirect('/', 307);
 const s = site();
 const ultras = s.races.filter((r) => r.distance > 42195 * 1.02);
+const count = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
 ---
 
 <Base title="Races" description="Race days and the longest days out.">
   <div class="wrap">
     <header class="page-head">
       <p class="kicker">
-        {s.races.length} races · {ultras.length} ultras
+        {s.races.length > 0
+          ? `${count(s.races.length, 'race', 'races')} · ${count(ultras.length, 'ultra', 'ultras')}`
+          : 'Race days'}
       </p>
       <h1>Race days</h1>
       <p class="lede">Every bib, drawn as the course you ran. Newest first.</p>
+      {/* Race flags come from how runs are tagged on Strava, and he doesn't
+          always tag them. Say how a race gets here. */}
+      <p class="note">Tag a run as a race on Strava and it shows up here.</p>
     </header>
 
     <ol class="races">
@@ -55,9 +61,11 @@ const ultras = s.races.filter((r) => r.distance > 42195 * 1.02);
           </li>
         ))}
       </ol>
-      <p class="note">
-        Total race miles: {num(s.races.reduce((a, r) => a + r.distance, 0) / 1609.344)}.
-      </p>
+      {s.races.length > 0 && (
+        <p class="note">
+          Total race miles: {num(s.races.reduce((a, r) => a + r.distance, 0) / 1609.344)}.
+        </p>
+      )}
     </section>
   </div>
 </Base>

@@ -16,6 +16,7 @@ import {
   runs,
   segmentHistory,
   totals,
+  trimSparseStart,
   vertRatioTrend,
   weekStreaks,
   weekly,
@@ -62,7 +63,8 @@ function compute() {
   const races = all.filter((a) => a.race).reverse();
   const longest = [...all].sort((a, b) => b.distance - a.distance).slice(0, 10);
 
-  const bestNames = ['1 mile', '5k', '10k', 'Half-Marathon', 'Marathon', '50k'];
+  // Strava's own spelling: capital K for 5K and 10K, lowercase for 50k.
+  const bestNames = ['1 mile', '5K', '10K', 'Half-Marathon', 'Marathon', '50k'];
   const bests = bestNames
     .map((name) => ({ name, byYear: bestByYear(all, name) }))
     .filter((b) => b.byYear.size > 0);
@@ -96,9 +98,9 @@ function compute() {
     fitNow: fit[fit.length - 1],
     yearDistance: yearLines(all, 'distance'),
     yearGain: yearLines(all, 'gain'),
-    gap: gapTrend(all),
-    efficiency: efficiencyTrend(all),
-    vertRatio: vertRatioTrend(all),
+    gap: trimSparseStart(gapTrend(all)),
+    efficiency: trimSparseStart(efficiencyTrend(all)),
+    vertRatio: trimSparseStart(vertRatioTrend(all)),
     hours: hourHistogram(all),
     races,
     longest,

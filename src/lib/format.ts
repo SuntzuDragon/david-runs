@@ -24,6 +24,8 @@ export const hours = (s: number) => `${nf0.format(s / 3600)}h`;
 
 /** Pace from seconds-per-mile: 9:41. */
 export function pace(secPerMile: number): string {
+  // A run with no distance has no pace: never print "Infinity:NaN".
+  if (!Number.isFinite(secPerMile) || secPerMile <= 0) return '·';
   const m = Math.floor(secPerMile / 60);
   const s = Math.round(secPerMile % 60);
   return s === 60 ? `${m + 1}:00` : `${m}:${String(s).padStart(2, '0')}`;

@@ -39,7 +39,7 @@ export interface Activity {
   shape?: [number, number][];
   /** Per-mile splits where known. */
   splits?: Split[];
-  /** Strava best efforts (fastest 1 mi, 5k, ...) inside this activity. */
+  /** Strava best efforts (fastest 1 mi, 5K, ...) inside this activity. */
   bests?: Effort[];
   /** Segment efforts on his named home climbs. */
   segments?: SegmentEffort[];
@@ -58,7 +58,7 @@ export interface Split {
 }
 
 export interface Effort {
-  /** Strava's best-effort name: '1 mile', '5k', 'Half-Marathon', '50k', ... */
+  /** Strava's best-effort name: '1 mile', '5K', 'Half-Marathon', '50k', ... */
   name: string;
   /** Seconds. */
   time: number;
@@ -69,6 +69,8 @@ export interface SegmentEffort {
   name: string;
   /** Seconds. */
   time: number;
+  /** Segment's average grade, percent. Missing on efforts saved before it was kept. */
+  grade?: number;
 }
 
 export interface Gear {

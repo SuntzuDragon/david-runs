@@ -7,7 +7,6 @@ import { line, curveMonotoneX } from 'd3-shape';
 import { scaleLinear, scaleUtc } from 'd3-scale';
 import ChartFrame from './ChartFrame.astro';
 import type { MonthPoint } from '../lib/stats';
-import { rolling } from '../lib/stats';
 import { dot, yGrid, type Label } from '../lib/chart';
 
 interface Props {
@@ -17,28 +16,75 @@ interface Props {
   invert?: boolean;
   color?: string;
   label: string;
+  /**
+   * Choose round axis values in this unit, not the stored one: 60 puts pace
+   * ticks on whole minutes, FT puts metres-per-beat ticks on round feet.
+   */
+  tickUnit?: number;
 }
-const { points, format, invert = false, color = 'var(--indigo)', label } = Astro.props;
+const {
+  points,
+  format,
+  invert = false,
+  color = 'var(--indigo)',
+  label,
+  tickUnit = 1,
+} = Astro.props;
 const W = 1000;
 const H = 300;
 const pad = { t: 24, r: 8 };
 const vals = points.map((p) => p.value);
-const smooth = rolling(vals, 6);
+const MONTH = 30.44 * 864e5;
+// Smooth over the last six calendar months, not the last six points: after a
+// gap, six points can reach back years.
+const smooth = points.map((p, i) => {
+  let sum = 0;
+  let n = 0;
+  for (let j = i; j >= 0 && p.month - points[j]!.month < 6 * MONTH; j--) {
+    sum += points[j]!.value;
+    n++;
+  }
+  return sum / n;
+});
+// Break the line where months are missing for a while, rather than draw a
+// confident trend across a time with no runs.
+const broken = (i: number) => i > 0 && points[i]!.month - points[i - 1]!.month > 3.5 * MONTH;
 const lo = Math.min(...vals);
 const hi = Math.max(...vals);
 const x = scaleUtc(
   [new Date(points[0]?.month ?? 0), new Date(points[points.length - 1]?.month ?? 1)],
   [0, W - pad.r],
 );
-const y = scaleLinear(invert ? [hi, lo] : [lo, hi], [H, pad.t]).nice();
+const yu = scaleLinear(invert ? [hi / tickUnit, lo / tickUnit] : [lo / tickUnit, hi / tickUnit], [
+  H,
+  pad.t,
+]).nice();
+const y = scaleLinear(
+  yu.domain().map((v) => v * tickUnit),
+  [H, pad.t],
+);
 const px = (i: number) => x(new Date(points[i]!.month));
-const path = line<number>()
-  .x((_, i) => px(i))
-  .y((v) => y(v))
-  .curve(curveMonotoneX)
-  .digits(1)(smooth);
+const path = smooth
+  .reduce<number[][]>((runs, _, i) => {
+    if (i === 0 || broken(i)) runs.push([]);
+    runs[runs.length - 1]!.push(i);
+    return runs;
+  }, [])
+  .map((run) =>
+    line<number>()
+      .x((i) => px(i))
+      .y((i) => y(smooth[i]!))
+      .curve(curveMonotoneX)
+      .digits(1)(run),
+  )
+  .join('');
 const dots = points.map((p, i) => dot(px(i), y(p.value))).join('');
-const grid = yGrid(y.ticks(3), y, W, format);
+const grid = yGrid(
+  yu.ticks(3).map((v) => v * tickUnit),
+  y,
+  W,
+  format,
+);
 const years = x.ticks(Math.min(7, Math.max(2, Math.round(points.length / 14))));
 const last = smooth[smooth.length - 1];
 const labels: Label[] = [

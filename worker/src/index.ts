@@ -344,7 +344,15 @@ async function catchUp(env: Env) {
   if (b && (b.stage === 'queued' || b.stage === 'building' || b.stage === 'deploying')) return;
   const [c, live] = await Promise.all([counts(env), liveDataAt(env)]);
   if (c.lastChange && c.lastChange > live) await requestRebuild(env, 'catch up', 2 * 3600_000);
+  // "This week", streaks and "so far this year" are as of the build's day. On
+  // days with no new runs nothing else rebuilds, so the home page would keep
+  // last week's numbers under "This week". Rebuild once each new Utah day.
+  else if (live && utahDay(live) !== utahDay(Date.now()))
+    await requestRebuild(env, 'new day', 3600_000);
 }
+
+const utahDay = (ms: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver' }).format(new Date(ms));
 
 /* ---------- export for the build ---------- */
 

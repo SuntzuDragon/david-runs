@@ -11,12 +11,18 @@ import { MI } from '../lib/stats';
 const s = site();
 const since = s.first?.start.slice(0, 4);
 const week = s.thisWeek;
-const weekPct = s.typicalWeek.distance > 0 && week ? week.distance / s.typicalWeek.distance : 0;
+// Judge the week against the share of a usual week that has passed so far:
+// on a Monday, one 9 mile run is well ahead of pace, not "a lighter week".
+const daysIn = week ? Math.min(7, Math.floor((s.now - week.week) / 864e5) + 1) : 7;
+const expected = (s.typicalWeek.distance * daysIn) / 7;
+const weekPct = expected > 0 && week ? week.distance / expected : 0;
 const weekLine =
   !week || week.count === 0
     ? 'Nothing logged yet this week. The mountains are patient.'
     : weekPct >= 1.25
-      ? 'A big week, well above your usual.'
+      ? daysIn < 7
+        ? 'Ahead of your usual week so far.'
+        : 'A big week, well above your usual.'
       : weekPct >= 0.85
         ? 'Right on your usual rhythm.'
         : 'A lighter week than usual so far.';
@@ -48,8 +54,8 @@ const ytdDelta = s.thisYear.distance - s.lastYearToDate.distance;
       <Stat
         label="Longest weekly streak"
         value={num(s.streaks.longest)}
-        unit="weeks"
-        note={`Current: ${s.streaks.current} weeks`}
+        unit={s.streaks.longest === 1 ? 'week' : 'weeks'}
+        note={`Current: ${s.streaks.current} ${s.streaks.current === 1 ? 'week' : 'weeks'}`}
       />
     </dl>
   </section>

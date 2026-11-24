@@ -27,7 +27,9 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
     </header>
 
     {s.segments.length === 0 && (
-      <p class="section note">Your climb times show up once Strava is connected.</p>
+      <p class="section note">
+        Your climb times fill in as Strava sends the detail for each run, newest first.
+      </p>
     )}
     {s.segments.map((seg) => {
       const best = seg.history.reduce((a, b) => (b.time < a.time ? b : a));
@@ -35,7 +37,7 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
       return (
         <section class="section reveal" id={seg.id}>
           <div class="section-head">
-            <p class="kicker">{num(seg.n)} efforts</p>
+            <p class="kicker">{num(seg.history.length)} efforts</p>
             <h2>{seg.name}</h2>
             <p>
               {`Best ${duration(best.time)}, on ${date(best.start)}. The first one took ${duration(first.time)}.`}
@@ -51,11 +53,14 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
         <p class="kicker">Best efforts</p>
         <h2>Fastest each year</h2>
         <p>
-          The quickest stretch of each distance found inside any run that year. Red is the all-time
-          best.
+          The quickest stretch of each distance found inside any run that year. Red is the fastest
+          of these years.
         </p>
       </div>
-      <div class="table-scroll">
+      {s.bests.length === 0 && (
+        <p class="note">These fill in as Strava sends the detail for each run, newest first.</p>
+      )}
+      <div class="table-scroll" hidden={s.bests.length === 0}>
         <table class="bests">
           <thead>
             <tr>
@@ -67,8 +72,9 @@ const years = [...new Set(s.all.map((a) => +a.start.slice(0, 4)))].filter((y) =>
           </thead>
           <tbody>
             {s.bests.map((b) => {
-              const all = [...b.byYear.values()].map((v) => v.time);
-              const pr = Math.min(...all);
+              // Best of the columns shown, so a red cell is always on screen.
+              const shown = years.flatMap((y) => b.byYear.get(y)?.time ?? []);
+              const pr = Math.min(...shown);
               return (
                 <tr>
                   <th scope="row">{b.name}</th>

@@ -212,8 +212,8 @@ function makeSplits(
 
 const BEST_DISTANCES: [string, number][] = [
   ['1 mile', MI],
-  ['5k', 5000],
-  ['10k', 10000],
+  ['5K', 5000],
+  ['10K', 10000],
   ['Half-Marathon', 21097.5],
   ['Marathon', 42195],
   ['50k', 50000],

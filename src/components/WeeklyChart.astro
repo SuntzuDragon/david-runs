@@ -16,14 +16,20 @@ interface Props {
   metric: 'distance' | 'gain';
   height?: string;
   mobileHeight?: string;
+  /**
+   * The 12-week average, when these weeks are a slice of a longer history:
+   * computed over only the slice, its first 11 points average fewer weeks
+   * and the line starts near zero for no reason.
+   */
+  avg?: number[];
 }
-const { weeks, metric, height = '260px', mobileHeight = '200px' } = Astro.props;
+const { weeks, metric, height = '260px', mobileHeight = '200px', avg: given } = Astro.props;
 const W = 1000;
 const H = 300;
 const top = 12;
 const unit = metric === 'distance' ? MI : FT;
 const vals = weeks.map((w) => w[metric] / unit);
-const avg = rolling(vals, 12);
+const avg = given ?? rolling(vals, 12);
 const x = scaleLinear([0, weeks.length], [0, W]);
 const y = scaleLinear([0, Math.max(...vals, 1) * 1.05], [H, top]).nice();
 const gap = weeks.length > 120 ? 0 : 0.18;

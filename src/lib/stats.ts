@@ -99,9 +99,13 @@ export function median(xs: number[]): number {
  * every run is smoothed the same way, so the trend is still honest.
  */
 export function gapSpeed(a: Activity): number | null {
-  if (!a.profile || a.profile.length < 2 || a.moving <= 0) return null;
+  if (!a.profile || a.profile.length < 2 || a.moving <= 0 || a.distance <= 0) return null;
   const eq = flatEquivalentDistance(a.profile);
-  return eq > 0 ? eq / a.moving : null;
+  // The elevation track can be longer or shorter than the run's own distance
+  // (a watch left running, GPS drift): use its grade mix, at the run's length.
+  const trackLength = a.profile[a.profile.length - 1]![0];
+  if (eq <= 0 || trackLength <= 0) return null;
+  return ((eq / trackLength) * a.distance) / a.moving;
 }
 
 export interface MonthPoint {
@@ -148,6 +152,21 @@ export function efficiencyTrend(acts: Activity[]): MonthPoint[] {
     const v = gapSpeed(a);
     return v && a.hr ? (v * 60) / a.hr : null;
   });
+}
+
+/**
+ * Drop a few early months stranded before a long gap: one month in 2017,
+ * then nothing until 2019, would spend a third of a chart's width on a
+ * straight line across years with no data, and anchor any first-vs-latest
+ * comparison on that lone month.
+ */
+export function trimSparseStart(points: MonthPoint[], gapMonths = 12, few = 6): MonthPoint[] {
+  let start = 0;
+  for (let i = 1; i < points.length; i++) {
+    const gap = (points[i]!.month - points[i - 1]!.month) / (30.44 * DAY);
+    if (gap > gapMonths && i - start < few) start = i;
+  }
+  return points.slice(start);
 }
 
 /** Feet climbed per mile, month by month (sums, not medians). */
@@ -293,16 +312,29 @@ export function segmentHistory(acts: Activity[], segmentId: string) {
   return out;
 }
 
-/** Named segments he has run at least `min` times, most-run first. */
-export function frequentSegments(acts: Activity[], min = 5) {
-  const map = new Map<string, { id: string; name: string; n: number }>();
-  for (const a of acts)
+/**
+ * The climbs page: uphill segments run on at least `min` different days, most
+ * run first, capped. Counted by run, not effort, so hill repeats inside one run
+ * don't promote a segment. Flat segments ("Home stretch") aren't climbs; a
+ * grade we don't know yet doesn't rule one out.
+ */
+export function frequentSegments(acts: Activity[], min = 5, max = 10, minGrade = 3) {
+  const map = new Map<string, { id: string; name: string; n: number; grade?: number }>();
+  for (const a of acts) {
+    const seen = new Set<string>();
     for (const s of a.segments ?? []) {
+      if (seen.has(s.segmentId)) continue;
+      seen.add(s.segmentId);
       const e = map.get(s.segmentId) ?? { id: s.segmentId, name: s.name, n: 0 };
       e.n++;
+      if (s.grade != null) e.grade = s.grade;
       map.set(s.segmentId, e);
     }
-  return [...map.values()].filter((s) => s.n >= min).sort((a, b) => b.n - a.n);
+  }
+  return [...map.values()]
+    .filter((s) => s.n >= min && (s.grade == null || s.grade >= minGrade))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, max);
 }
 
 /** Runs per hour of day, 0-23, for the "when he runs" clock. */

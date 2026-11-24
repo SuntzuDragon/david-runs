@@ -8,13 +8,20 @@ import Stat from '../components/Stat.astro';
 import { site } from '../lib/site';
 import { isEmpty } from '../lib/data';
 import { pace, num } from '../lib/format';
-import { FT, MI } from '../lib/stats';
+import { FT, MI, rolling } from '../lib/stats';
 
 // Nothing to chart until the first runs arrive: the home page leads to setup.
 // 307, not the default 302: Astro's static redirect page waits 2 s on a 302.
 if (isEmpty()) return Astro.redirect('/', 307);
 const s = site();
 const lastYearWeeks = s.weeks.slice(-52);
+// Averages over the whole history, then cut to the year, so the line is right
+// from its first week.
+const avgOf = (metric: 'distance' | 'gain', unit: number) =>
+  rolling(
+    s.weeks.map((w) => w[metric] / unit),
+    12,
+  ).slice(-52);
 const eff = s.efficiency;
 const effFirst = eff.slice(0, 12);
 const effLast = eff.slice(-12);
@@ -66,16 +73,22 @@ const formWord =
         points={eff}
         format={(v) => `${(v / FT).toFixed(1)} ft`}
         color="var(--moss)"
+        tickUnit={FT}
         label="Grade-adjusted feet per heartbeat, by month"
       />
-      <p class="note">First 12 months with heart rate against the latest 12.</p>
+      {effGain > 0 && <p class="note">First 12 months with heart rate against the latest 12.</p>}
     </section>
 
     <section class="section reveal">
       <div class="section-head">
         <p class="kicker">Grade-adjusted pace</p>
+        {/* Only a headline when he got faster. His early months were road
+            miles and his latest are steep trail at a lower heart rate, so a
+            slower number here isn't a story worth leading with. */}
         <h2>
-          {pace(gapFirst)} → {pace(gapLast)} per mile
+          {gapLast > 0 && gapLast < gapFirst
+            ? `${pace(gapFirst)} → ${pace(gapLast)} per mile`
+            : 'Your pace, as if every run were flat'}
         </h2>
         <p>
           Your everyday runs as if they were on flat ground. Races and short jogs are left out, so
@@ -86,6 +99,7 @@ const formWord =
         points={s.gap}
         format={(v) => pace(v)}
         invert
+        tickUnit={60}
         label="Median grade-adjusted pace per mile, by month"
       />
     </section>
@@ -115,14 +129,14 @@ const formWord =
         <h2>Miles each week</h2>
         <p>Each bar is a week. The line is the 12-week average.</p>
       </div>
-      <WeeklyChart weeks={lastYearWeeks} metric="distance" />
+      <WeeklyChart weeks={lastYearWeeks} metric="distance" avg={avgOf('distance', MI)} />
     </section>
 
     <section class="section reveal">
       <div class="section-head">
         <h2>Feet climbed each week</h2>
       </div>
-      <WeeklyChart weeks={lastYearWeeks} metric="gain" />
+      <WeeklyChart weeks={lastYearWeeks} metric="gain" avg={avgOf('gain', FT)} />
     </section>
 
     <section class="section reveal">
@@ -143,7 +157,7 @@ const formWord =
       <div class="section-head">
         <p class="kicker">Terrain</p>
         <h2>Feet per mile</h2>
-        <p>How mountainous your running is, month by month. Summers in the Wasatch push it up.</p>
+        <p>How mountainous your running is, month by month.</p>
       </div>
       <TrendChart
         points={s.vertRatio}

@@ -52,7 +52,11 @@ export const GET: APIRoute = () => {
     const s = site();
     climbs = s.bigClimbs;
     const since = s.first?.start.slice(0, 4) ?? '';
-    const city = s.data.athlete.city ?? 'Utah';
+    // From his Strava profile, so escape it before it goes into the SVG.
+    const city = (s.data.athlete.city ?? 'Utah')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
     text = `<text x="72" y="196" ${inter} font-size="22" letter-spacing="3" fill="${C['--sumi-soft']}">${city.toUpperCase()} · RUNNING SINCE ${since}</text>
   <text x="68" y="290" ${shippori} font-size="92" fill="${C['--sumi']}">${feet(s.life.gain)} feet up.</text>
   <text x="72" y="342" ${inter} font-size="30" fill="${C['--sumi-soft']}">${s.everests.toFixed(1)} Everests · ${num(s.life.count)} runs · ${miles(s.life.distance, 0)} miles</text>`;

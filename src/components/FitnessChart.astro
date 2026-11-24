@@ -27,10 +27,29 @@ const x = scaleUtc(
     : [new Date(points[0]!.day), new Date(points[points.length - 1]!.day)],
   [0, W],
 );
-const yMax = Math.max(...points.map((p) => Math.max(p.fitness, p.fatigue)));
-const y = scaleLinear([0, yMax * 1.05], [split, 10]).nice();
-const fMax = Math.max(...points.map((p) => Math.abs(p.form)), 1);
-const yf = scaleLinear([-fMax, fMax], [H, split + 24]);
+// Scale to the ordinary year, not its one biggest day: a 100-mile race sends
+// fatigue to three times fitness and would squash everything else flat. The
+// spike still shows, running off the top.
+const pct = (xs: number[], q: number) =>
+  [...xs].sort((a, b) => a - b)[Math.floor(q * (xs.length - 1))] ?? 0;
+const yMax = Math.max(
+  ...points.map((p) => p.fitness),
+  pct(
+    points.map((p) => p.fatigue),
+    0.97,
+  ),
+);
+const y = scaleLinear([0, yMax * 1.1], [split, 10])
+  .nice()
+  .clamp(true);
+const fMax = Math.max(
+  pct(
+    points.map((p) => Math.abs(p.form)),
+    0.97,
+  ),
+  1,
+);
+const yf = scaleLinear([-fMax, fMax], [H, split + 24]).clamp(true);
 const px = (p: FitnessPoint) => x(new Date(p.day));
 const fit = area<FitnessPoint>()
   .x(px)

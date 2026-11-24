@@ -28,9 +28,13 @@ const {
 const full = shape ?? [];
 const pts = every > 1 ? full.filter((_, i) => i % every === 0 || i === full.length - 1) : full;
 // Integers in a 100-unit box keep a page of a thousand of these small.
-const d = pts
-  .map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(50 + x * 88)} ${Math.round(50 + y * 88)}`)
-  .join('');
+const d =
+  pts
+    .map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(50 + x * 88)} ${Math.round(50 + y * 88)}`)
+    .join('') ||
+  // No route (a treadmill, or a watch without GPS): a short dash, so a tile
+  // or page never shows an empty box.
+  'M38 50H62';
 ---
 
 <svg

@@ -60,17 +60,22 @@ export interface CsvActivity {
 
 /**
  * activities.csv repeats some headers ("Distance" in display units, then
- * again in meters; "Elapsed Time" twice). The later column is the precise
- * one, so the last index for a name wins.
+ * again in meters; "Elapsed Time" and "Max Heart Rate" twice). The later
+ * column is the precise one when it has a value, but it is often empty
+ * (whole years of max heart rate), so take the last copy that isn't.
  */
 export function readActivitiesCsv(text: string): CsvActivity[] {
   const [header, ...rows] = parseCsv(text.replace(/^﻿/, ''));
   if (!header) return [];
-  const col = new Map<string, number>();
-  header.forEach((h, i) => col.set(h.trim(), i));
-  const get = (r: string[], name: string) => {
-    const i = col.get(name);
-    return i == null ? '' : (r[i] ?? '').trim();
+  const cols = new Map<string, number[]>();
+  header.forEach((h, i) => cols.set(h.trim(), [...(cols.get(h.trim()) ?? []), i]));
+  const get = (r: string[], name: string, lastOnly = false) => {
+    const idx = cols.get(name) ?? [];
+    for (let j = idx.length - 1; j >= (lastOnly ? idx.length - 1 : 0); j--) {
+      const v = (r[idx[j]!] ?? '').trim();
+      if (v) return v;
+    }
+    return '';
   };
   const num = (s: string) => {
     const n = parseFloat(s.replace(/,/g, ''));
@@ -86,7 +91,8 @@ export function readActivitiesCsv(text: string): CsvActivity[] {
         name: get(r, 'Activity Name'),
         type: get(r, 'Activity Type'),
         dateUtc: parseCsvDate(get(r, 'Activity Date')),
-        distance: num(get(r, 'Distance')),
+        // The first Distance column is km (display units): never fall back to it.
+        distance: num(get(r, 'Distance', true)),
         moving: num(get(r, 'Moving Time')) || num(get(r, 'Elapsed Time')),
         elapsed: num(get(r, 'Elapsed Time')),
         gain: num(get(r, 'Elevation Gain')),

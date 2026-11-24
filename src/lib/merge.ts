@@ -24,9 +24,16 @@ export function mergeActivity(
     if (v !== undefined) out[k] = v;
   }
   const m = out as unknown as Activity;
-  // An export never knows a run was on trail or a race: never let it downgrade.
-  if (prev.sport === 'TrailRun' || next.sport === 'TrailRun') m.sport = 'TrailRun';
-  m.race = prev.race || next.race;
+  if (nextSource === 'api') {
+    // Strava is the authority on trail and race: re-tagging a run there (in
+    // either direction) must reach the site.
+    m.sport = next.sport;
+    m.race = next.race;
+  } else {
+    // An export never knows a run was on trail or a race: never let it downgrade.
+    if (prev.sport === 'TrailRun') m.sport = 'TrailRun';
+    m.race = prev.race || next.race;
+  }
   const longer = <T>(x?: T[], y?: T[]) => ((x?.length ?? 0) >= (y?.length ?? 0) ? x : y);
   const profile = longer(prev.profile, next.profile);
   const shape = longer(prev.shape, next.shape);
