@@ -99,6 +99,15 @@ export function median(xs: number[]): number {
  * recorded gain to make up for it.
  */
 export function gapSpeed(a: Activity): number | null {
+  // Strava's own grade-adjusted pace, from its splits, when we have it: the
+  // number he sees in the app. Its model is fitted to its runners' data, so it
+  // differs a little from the lab curve below, which covers everything else.
+  const sp = a.splits;
+  if (sp?.length && sp.every((x) => x.gap && x.gap > 0)) {
+    const dist = sp.reduce((t, x) => t + x.distance, 0);
+    const time = sp.reduce((t, x) => t + x.distance / x.gap!, 0);
+    if (dist > 0 && time > 0) return dist / time;
+  }
   if (!a.profile || a.profile.length < 2 || a.moving <= 0 || a.distance <= 0) return null;
   const eq = flatEquivalentDistance(a.profile);
   // The elevation track can be longer or shorter than the run's own distance

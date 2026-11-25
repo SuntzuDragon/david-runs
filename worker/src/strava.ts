@@ -148,6 +148,8 @@ interface DetailedActivity extends SummaryActivity {
     distance: number;
     moving_time: number;
     elevation_difference: number;
+    average_speed?: number;
+    average_grade_adjusted_speed?: number;
     average_heartrate?: number;
   }[];
   best_efforts?: { name: string; moving_time: number; elapsed_time: number }[];
@@ -225,7 +227,13 @@ export function fromDetail(a: DetailedActivity, profile?: [number, number][]): I
   const splits: Split[] | undefined = a.splits_standard?.map((s) => ({
     distance: Math.round(s.distance),
     moving: s.moving_time,
-    elev: Math.round(s.elevation_difference ?? 0),
+    // A decimal kept: rounding to whole meters before converting put feet
+    // a couple off Strava's own numbers.
+    elev: Math.round((s.elevation_difference ?? 0) * 10) / 10,
+    ...(s.average_speed ? { speed: Math.round(s.average_speed * 1000) / 1000 } : {}),
+    ...(s.average_grade_adjusted_speed
+      ? { gap: Math.round(s.average_grade_adjusted_speed * 1000) / 1000 }
+      : {}),
     ...(s.average_heartrate ? { hr: Math.round(s.average_heartrate) } : {}),
   }));
   const bests: Effort[] | undefined = a.best_efforts?.map((b) => ({

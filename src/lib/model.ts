@@ -54,6 +54,10 @@ export interface Split {
   moving: number;
   /** Net elevation change, meters. */
   elev: number;
+  /** Strava's average speed for the split, m/s: its pace, to the second. */
+  speed?: number;
+  /** Strava's grade-adjusted speed for the split, m/s. */
+  gap?: number;
   hr?: number;
 }
 

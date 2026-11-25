@@ -27,6 +27,7 @@ interface Props {
 const { run, prev, next } = Astro.props;
 const s = site();
 const gap = gapSpeed(run);
+const usesStrava = !!run.splits?.length && run.splits.every((x) => x.gap);
 // Only the climbs the climbs page charts: every other segment Strava returns
 // would be a link to nowhere, and street-level names say where home is.
 const climbIds = new Set(s.segments.map((g) => g.id));
@@ -34,9 +35,17 @@ const climbs = (run.segments ?? []).filter(
   (g, i, all) =>
     climbIds.has(g.segmentId) && all.findIndex((h) => h.segmentId === g.segmentId) === i,
 );
-const splits = run.splits ?? [];
-const maxSplit = Math.max(...splits.map((x) => x.moving / (x.distance / MI)), 1);
-const minSplit = Math.min(...splits.map((x) => x.moving / (x.distance / MI)));
+// Strava drops a last split of a few hundredths of a mile, and its pace is
+// noise: do the same.
+const splits = (run.splits ?? []).filter(
+  (x, i, all) => x.distance > 0 && (i < all.length - 1 || x.distance >= 0.1 * MI),
+);
+// Strava's own split speed when we have it, so paces match the app to the second.
+const splitPace = (x: (typeof splits)[number]) =>
+  x.speed ? MI / x.speed : x.moving / (x.distance / MI);
+const hasGap = splits.length > 0 && splits.every((x) => x.gap);
+const maxSplit = Math.max(...splits.map(splitPace), 1);
+const minSplit = Math.min(...splits.map(splitPace));
 const steepest = splits.reduce<(typeof splits)[number] | undefined>(
   (a, b) => (!a || b.elev > a.elev ? b : a),
   undefined,
@@ -111,11 +120,11 @@ const rank =
     {showPace && gap && (
       <Explain q="What’s grade-adjusted pace?">
         <p>
-          Your pace if this run had been on flat ground. Each stretch of the elevation profile
-          counts as the flat distance that takes the same energy, from a lab study of running on
-          slopes (Minetti, 2002). Climbing counts as harder than flat and gentle downhill as easier,
-          so a run that drops more than it climbs, like a point to point traverse, can land close to
-          your real pace.
+          Your pace if this run had been on flat ground: climbing counts as harder than flat, and
+          gentle downhill as easier.{' '}
+          {usesStrava
+            ? 'This is Strava’s own number, the same one the app shows.'
+            : 'Strava hasn’t sent its own number for this run, so it’s worked out here from the elevation profile with a lab study of running on slopes (Minetti, 2002). Strava’s model is fitted to its runners and lands a little differently, often within 20 seconds a mile.'}
         </p>
         {same.length > 2 && (
           <p>
@@ -141,6 +150,7 @@ const rank =
             <tr>
               <th scope="col">Mile</th>
               <th scope="col">Pace</th>
+              {hasGap && <th scope="col">GAP</th>}
               <th scope="col" class="bar-col">
                 <span class="visually-hidden">Pace bar</span>
               </th>
@@ -150,12 +160,14 @@ const rank =
           </thead>
           <tbody>
             {splits.map((sp, i) => {
-              const secPerMi = sp.moving / (sp.distance / MI);
+              const secPerMi = splitPace(sp);
+              const partial = sp.distance < 0.95 * MI;
               const w = 20 + ((secPerMi - minSplit) / Math.max(1, maxSplit - minSplit)) * 80;
               return (
                 <tr class:list={{ steep: sp === steepest && sp.elev > 0 }}>
-                  <td class="num">{i + 1}</td>
+                  <td class="num">{partial ? (sp.distance / MI).toFixed(1) : i + 1}</td>
                   <td class="num">{pace(secPerMi)}</td>
+                  {hasGap && <td class="num">{pace(MI / sp.gap!)}</td>}
                   <td class="bar-col">
                     <span class="bar" style={`--w:${w}%`} />
                   </td>
@@ -169,8 +181,9 @@ const rank =
         <p class="note">Longer bars are slower miles.</p>
         <Explain>
           <p>
-            Strava’s mile splits, by moving time. Elev is how much higher or lower you finished that
-            mile than you started it. The orange bar is the mile with the most climbing.
+            Strava’s mile splits, by moving time. GAP is that mile as if it were flat, by Strava’s
+            reckoning. Elev is how much higher or lower you finished that mile than you started it.
+            The orange bar is the mile with the most climbing.
           </p>
         </Explain>
       </section>
