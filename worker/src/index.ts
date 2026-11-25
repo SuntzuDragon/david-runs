@@ -72,14 +72,14 @@ export default {
       if (path === '/api/strava/connect') return connect(env);
       if (path === '/api/sync' && req.method === 'POST') {
         const report = await syncStep(env);
-        if (report.changedListed) ctx.waitUntil(requestRebuild(env, 'manual sync'));
+        if (report.changedListed) ctx.waitUntil(requestRebuild(env, 'manual sync', 0, false));
         else if (report.changed) ctx.waitUntil(requestRebuild(env, 'manual detail', 2 * 3600_000));
         return json(report);
       }
       if (path === '/api/upload' && req.method === 'POST') return upload(req, env, ctx);
       if (path === '/api/rebuild' && req.method === 'POST') {
         await delKv(env, 'last_dispatch');
-        return json({ ok: await requestRebuild(env, 'manual') });
+        return json({ ok: await requestRebuild(env, 'manual', 0, false) });
       }
       return fail(404, 'not found');
     } catch (e) {
@@ -289,7 +289,7 @@ async function handleEvent(env: Env, ev: WebhookEvent) {
     if (!token) return;
     await detailOne(env, token, id);
   }
-  await requestRebuild(env, `activity ${ev.aspect_type}`);
+  await requestRebuild(env, `activity ${ev.aspect_type}`, 0, false);
 }
 
 /* ---------- export upload ---------- */
@@ -312,7 +312,7 @@ async function upload(req: Request, env: Env, ctx: ExecutionContext) {
   const changed = await upsertActivities(env, acts, 'export');
   // Awaited, not waitUntil: the page asks for status straight after this
   // returns and must already see the rebuild, or it says the wrong thing.
-  if (body?.last) await requestRebuild(env, 'export upload');
+  if (body?.last) await requestRebuild(env, 'export upload', 0, false);
   return json({ changed });
 }
 

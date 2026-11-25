@@ -65,7 +65,10 @@ export async function syncStep(env: Env, maxReads = 24) {
       report.listed += page.length;
       const n = await upsertActivities(env, page.map(fromSummary), 'api');
       report.changed += n;
-      report.changedListed += n;
+      // Only the first page is recent runs worth an immediate rebuild. Older
+      // pages are history filling in: batched, or a first sync of a long
+      // history spends a whole day's builds on it (it did, once).
+      if (bf.page === 1) report.changedListed += n;
       if (page.length < PAGE_SIZE) bf.done = true;
       else bf.page++;
       await putKv(env, 'backfill', bf);
@@ -146,7 +149,12 @@ export async function accessToken(env: Env): Promise<string | null> {
  */
 const MAX_BUILDS_PER_DAY = 30;
 
-export async function requestRebuild(env: Env, why: string, minGapMs = 0) {
+/**
+ * `capped` is false for rebuilds a person or Strava asked for (a webhook
+ * event, a button on /setup): those are real and few. The daily cap guards
+ * the automatic cron paths, where a bug could fire every 15 minutes.
+ */
+export async function requestRebuild(env: Env, why: string, minGapMs = 0, capped = true) {
   if (!env.DEPLOY_HOOK_URL) return false;
   const urgent = minGapMs === 0;
   const last = (await getKv<number>(env, 'last_dispatch')) ?? 0;
@@ -163,7 +171,7 @@ export async function requestRebuild(env: Env, why: string, minGapMs = 0) {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver' }).format(new Date());
   const today = (await getKv<{ day: string; n: number }>(env, 'dispatches')) ?? { day, n: 0 };
   const n = today.day === day ? today.n : 0;
-  if (n >= MAX_BUILDS_PER_DAY) {
+  if (capped && n >= MAX_BUILDS_PER_DAY) {
     await putKv(env, 'rebuild_pending', urgent ? 'urgent' : 'batch');
     console.warn(`rebuild (${why}) held: ${n} builds today`);
     return false;
