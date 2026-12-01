@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@cloudflare/workers-types": "^5.20261123.1",
+    "@cloudflare/workers-types": "^5.20261124.1",
     "@resvg/resvg-js": "2.6.2",
     "@types/d3-array": "^3.2.2",
     "@types/d3-scale": "^4.0.9",
@@ -39,7 +39,7 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "5.1.1",
-    "wrangler": "4.166.0"
+    "wrangler": "4.167.0"
   },
   "pnpm": {
     "overrides": {
