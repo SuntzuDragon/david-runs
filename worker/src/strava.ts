@@ -3,8 +3,10 @@ import { resampleProfile } from '../../src/lib/geo';
 
 /**
  * The few Strava endpoints this site needs, and the mapping from Strava's
- * shapes to ours. Strava has announced a move to api-v3.strava.com and
- * header-only tokens for 2027; both are one-line changes here.
+ * shapes to ours. Strava plans to move its API to v3.api.strava.com in early
+ * 2027 (not api-v3.strava.com, as first announced). Keep the current URL until
+ * they confirm the date: the new one doesn't work yet. They have also announced
+ * header-only tokens for 2027.
  */
 const API = 'https://www.strava.com/api/v3';
 const OAUTH = 'https://www.strava.com/oauth';
